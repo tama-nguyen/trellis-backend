@@ -33,6 +33,9 @@ management:
         otlp:
           endpoint: ${TRELLIS_OTLP_TRACES_ENDPOINT:}
 trellis:
+  features:
+    video-transcripts:
+      enabled: ${TRELLIS_FEATURE_VIDEO_TRANSCRIPTS:true}
   security:
     issuer-uri: ${TRELLIS_OIDC_ISSUER_URI:http://localhost:18180/realms/trellis}
     jwk-set-uri: ${TRELLIS_OIDC_JWK_SET_URI:}

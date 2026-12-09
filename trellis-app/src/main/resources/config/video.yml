@@ -1,0 +1,10 @@
+# Video transcripts (trellis-learning-content, feature video).
+trellis:
+  video:
+    transcript:
+      # How long a transcript that failed for a transient upstream reason (blocked or erroring) stays
+      # failed before the next request for the same video and language queues a new attempt.
+      retry-delay: ${TRELLIS_VIDEO_TRANSCRIPT_RETRY_DELAY:PT15M}
+      # A pending request with no result for this long (event lost or dead-lettered) is requested again
+      # by the next request for the same video and language; a late result of the old attempt still lands.
+      pending-timeout: ${TRELLIS_VIDEO_TRANSCRIPT_PENDING_TIMEOUT:PT30M}

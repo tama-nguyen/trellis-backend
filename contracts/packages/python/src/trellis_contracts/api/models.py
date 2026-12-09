@@ -200,6 +200,20 @@ class RebuildResponse(BaseModel):
     read_model: Annotated[str | None, Field(alias="readModel")] = None
 
 
+class FailureCode(StrEnum):
+    NO_CAPTIONS = "NO_CAPTIONS"
+    VIDEO_UNAVAILABLE = "VIDEO_UNAVAILABLE"
+    LOGIN_REQUIRED = "LOGIN_REQUIRED"
+    LANGUAGE_UNAVAILABLE = "LANGUAGE_UNAVAILABLE"
+    UPSTREAM_BLOCKED = "UPSTREAM_BLOCKED"
+    UPSTREAM_ERROR = "UPSTREAM_ERROR"
+
+
+class Outcome(StrEnum):
+    READY = "READY"
+    FAILED = "FAILED"
+
+
 class RefreshRequest(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
@@ -225,6 +239,16 @@ class ReplayResponse(BaseModel):
     )
     event_type: Annotated[str | None, Field(alias="eventType")] = None
     replayed: int | None = None
+
+
+class RequestTranscriptRequest(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    language: str
+    translate_to: Annotated[str | None, Field(alias="translateTo")] = None
+    video_id: Annotated[str, Field(alias="videoId")]
 
 
 class ResetPasswordRequest(BaseModel):
@@ -269,6 +293,73 @@ class RoleGrantView(BaseModel):
     scope_type: Annotated[str, Field(alias="scopeType")]
     subject_id: Annotated[str, Field(alias="subjectId")]
     subject_type: Annotated[SubjectType, Field(alias="subjectType")]
+
+
+class Segment(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    end_ms: Annotated[int, Field(alias="endMs")]
+    start_ms: Annotated[int, Field(alias="startMs")]
+    text: str
+
+
+class SegmentRequest(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    end_ms: Annotated[int, Field(alias="endMs")]
+    start_ms: Annotated[int, Field(alias="startMs")]
+    text: str
+
+
+class Kind(StrEnum):
+    MANUAL = "MANUAL"
+    GENERATED = "GENERATED"
+
+
+class Track(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    kind: Kind
+    source_language: Annotated[str, Field(alias="sourceLanguage")]
+
+
+class TrackRequest(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    kind: Kind
+    source_language: Annotated[str, Field(alias="sourceLanguage")]
+
+
+class Status4(StrEnum):
+    PENDING = "PENDING"
+    READY = "READY"
+    FAILED = "FAILED"
+
+
+class VideoInfo(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    channel_name: Annotated[str | None, Field(alias="channelName")] = None
+    title: str | None = None
+
+
+class VideoInfoRequest(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    channel_name: Annotated[str | None, Field(alias="channelName")] = None
+    title: str | None = None
 
 
 class Violation(BaseModel):
@@ -331,6 +422,19 @@ class Problem(BaseModel):
     type: str
 
 
+class RecordTranscriptResultRequest(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    failure_code: Annotated[FailureCode | None, Field(alias="failureCode")] = None
+    outcome: Outcome
+    segments: list[SegmentRequest] | None = None
+    track: TrackRequest | None = None
+    translation: list[SegmentRequest] | None = None
+    video: VideoInfoRequest | None = None
+
+
 class RoleGrantPage(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
@@ -339,3 +443,22 @@ class RoleGrantPage(BaseModel):
     has_next: Annotated[bool, Field(alias="hasNext")]
     items: list[RoleGrantView]
     next_cursor: Annotated[str | None, Field(alias="nextCursor")] = None
+
+
+class TranscriptView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    completed_at: Annotated[AwareDatetime | None, Field(alias="completedAt")] = None
+    failure_code: Annotated[FailureCode | None, Field(alias="failureCode")] = None
+    id: str
+    language: str
+    requested_at: Annotated[AwareDatetime, Field(alias="requestedAt")]
+    segments: list[Segment]
+    status: Status4
+    track: Track | None = None
+    translate_to: Annotated[str | None, Field(alias="translateTo")] = None
+    translation: list[Segment]
+    video: VideoInfo | None = None
+    video_id: Annotated[str, Field(alias="videoId")]

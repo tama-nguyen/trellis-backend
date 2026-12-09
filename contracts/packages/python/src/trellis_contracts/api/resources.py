@@ -358,6 +358,38 @@ class RoleGrantResource:
         self._http.request("DELETE", f"/api/platform/role-grants/{quote(str(id), safe='')}")
 
 
+class VideoTranscriptResource:
+    """Operations tagged ``video-transcript``."""
+
+    def __init__(self, http: HttpTransport) -> None:
+        self._http = http
+
+    def request_transcript(self, body: models.RequestTranscriptRequest) -> models.TranscriptView:
+        """``POST /api/video-transcripts``."""
+        response = self._http.request(
+            "POST",
+            "/api/video-transcripts",
+            json=body.model_dump(mode="json", by_alias=True, exclude_none=True),
+        )
+        return models.TranscriptView.model_validate_json(response.content)
+
+    def get_transcript(self, id: str) -> models.TranscriptView:
+        """``GET /api/video-transcripts/{id}``."""
+        response = self._http.request("GET", f"/api/video-transcripts/{quote(str(id), safe='')}")
+        return models.TranscriptView.model_validate_json(response.content)
+
+    def record_result(
+        self, id: str, body: models.RecordTranscriptResultRequest
+    ) -> models.TranscriptView:
+        """``PUT /api/video-transcripts/{id}/result``."""
+        response = self._http.request(
+            "PUT",
+            f"/api/video-transcripts/{quote(str(id), safe='')}/result",
+            json=body.model_dump(mode="json", by_alias=True, exclude_none=True),
+        )
+        return models.TranscriptView.model_validate_json(response.content)
+
+
 class GeneratedResources:
     """Mixin for ``TrellisApi``: one property per resource, sharing ``self.http``."""
 
@@ -390,3 +422,7 @@ class GeneratedResources:
     @cached_property
     def role_grant(self) -> RoleGrantResource:
         return RoleGrantResource(self.http)
+
+    @cached_property
+    def video_transcript(self) -> VideoTranscriptResource:
+        return VideoTranscriptResource(self.http)

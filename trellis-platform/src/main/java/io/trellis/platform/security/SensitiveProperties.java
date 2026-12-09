@@ -60,6 +60,7 @@ public final class SensitiveProperties {
           "trellis.events.**",
           "trellis.graphql.**",
           "trellis.features.**",
+          "trellis.video.**",
           "trellis.setup.**",
           "trellis.storage.s3.endpoint",
           "trellis.storage.s3.region",

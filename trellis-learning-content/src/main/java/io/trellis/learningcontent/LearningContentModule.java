@@ -2,6 +2,8 @@ package io.trellis.learningcontent;
 
 import io.trellis.common.validation.CommandValidator;
 import io.trellis.common.validation.ValidationPipeline;
+import io.trellis.learningcontent.application.video.usecase.recording.RecordTranscriptResultCommand;
+import io.trellis.learningcontent.application.video.usecase.requesting.RequestVideoTranscriptCommand;
 import io.trellis.learningcontent.domain.course.model.CourseDetails;
 import java.util.List;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
@@ -24,6 +26,18 @@ public class LearningContentModule {
   @Bean
   ValidationPipeline<CourseDetails> courseValidationPipeline(
       final List<CommandValidator<CourseDetails>> validators) {
+    return new ValidationPipeline<>(validators);
+  }
+
+  @Bean
+  ValidationPipeline<RequestVideoTranscriptCommand> requestVideoTranscriptValidationPipeline(
+      final List<CommandValidator<RequestVideoTranscriptCommand>> validators) {
+    return new ValidationPipeline<>(validators);
+  }
+
+  @Bean
+  ValidationPipeline<RecordTranscriptResultCommand> recordTranscriptResultValidationPipeline(
+      final List<CommandValidator<RecordTranscriptResultCommand>> validators) {
     return new ValidationPipeline<>(validators);
   }
 }
