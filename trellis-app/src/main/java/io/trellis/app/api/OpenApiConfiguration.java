@@ -17,6 +17,7 @@ import io.swagger.v3.oas.models.servers.Server;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.error.ProblemFields;
 import io.trellis.common.error.ProblemTypes;
+import io.trellis.platform.web.security.ClientAddress;
 import java.util.List;
 import java.util.Locale;
 import org.springdoc.core.customizers.OpenApiCustomizer;
@@ -47,7 +48,9 @@ class OpenApiConfiguration {
   static {
     // Resolved by the platform's argument resolver, not sent by clients: keep it out of the
     // document.
-    SpringDocUtils.getConfig().addRequestWrapperToIgnore(RequestContext.class);
+    SpringDocUtils.getConfig()
+        .addRequestWrapperToIgnore(RequestContext.class)
+        .addRequestWrapperToIgnore(ClientAddress.class);
   }
 
   @Bean
