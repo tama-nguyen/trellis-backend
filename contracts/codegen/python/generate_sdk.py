@@ -6,19 +6,23 @@ the published ``trellis-contracts`` package (decision T22, docs/architecture/con
     scripts/contracts/generate.sh            # regenerate both halves
     scripts/contracts/generate.sh --check    # CI: fail if output would change
 
-Two generated modules:
+Generated packages, split by OpenAPI tag so no file grows with the whole API:
 
-* ``models.py``: pydantic v2 models of ``components.schemas`` (datamodel-code-generator), tolerant
-  readers (``extra="ignore"``), snake_case fields with camelCase aliases, no ``Any``.
-* ``resources.py``: one class per OpenAPI tag (``NotificationResource``, ...) with one typed method per
-  operation. Methods go through the ``HttpTransport`` protocol (hand-written, ``trellis_contracts/transport.py``), so
-  the consuming application supplies retries, 429 handling, token refresh and error mapping and this
-  package stays dependency-light.
+* ``models/``: pydantic v2 models of ``components.schemas`` (datamodel-code-generator), tolerant
+  readers (``extra="ignore"``), snake_case fields with camelCase aliases, no ``Any``. A model used by
+  one tag only lives in that tag's module (``models/video_transcript.py``); one used by several, or
+  by none, lives in ``models/common.py``.
+* ``resources/``: one module and class per tag (``resources/notification.py`` with
+  ``NotificationResource``), one typed method per operation. Methods go through the ``HttpTransport``
+  protocol (hand-written, ``trellis_contracts/transport.py``), so the consuming application supplies
+  retries, 429 handling, token refresh and error mapping and this package stays dependency-light.
+* ``resource_registry.py``: ``GeneratedResources``, one property per resource, for ``TrellisApi``.
 
 The OpenAPI document is exported from the backend: ./gradlew :trellis-app:exportApiContracts.
 """
 
 import argparse
+import ast
 import difflib
 import filecmp
 import json
@@ -40,6 +44,9 @@ HEADER = (
     "scripts/contracts/generate.sh"
 )
 SCHEMA_REF = "#/components/schemas/"
+PACKAGE = "trellis_contracts.api"
+COMMON_MODULE = "common"
+NON_MODEL_NAMES = {"Literal", "JsonValue", "None"}
 HTTP_METHODS = ("get", "put", "post", "delete", "patch")
 CODEGEN_ARGS = [
     "--input-file-type", "openapi",
@@ -179,7 +186,7 @@ def _signature(op: Operation) -> str:
     args = ["self"]
     args += [f"{p.py_name}: {p.annotation}" for p in op.params if p.location == "path"]
     if op.body_model:
-        args.append(f"body: models.{op.body_model}")
+        args.append(f"body: {op.body_model}")
     rest = [p for p in op.params if p.location != "path"]
     if rest:
         args.append("*")
@@ -188,19 +195,18 @@ def _signature(op: Operation) -> str:
     return ", ".join(args)
 
 
-def _qualified(type_name: str) -> str:
-    """Model names get the ``models.`` prefix; builtins, Literal and JsonValue stay as they are."""
-    return re.sub(
-        r"\b([A-Z][A-Za-z0-9]*)\b",
-        lambda m: m.group(1)
-        if m.group(1) in {"Literal", "JsonValue", "None"}
-        else f"models.{m.group(1)}",
-        type_name,
-    )
+def _model_names(type_name: str) -> set[str]:
+    """Model classes named in a type expression; builtins, Literal and JsonValue are not models."""
+    return {
+        name
+        # Quoted strings are Literal values ("ACTIVE"), not class names.
+        for name in re.findall(r"\b([A-Z][A-Za-z0-9]*)\b", re.sub(r"'[^']*'|\"[^\"]*\"", "", type_name))
+        if name not in NON_MODEL_NAMES
+    }
 
 
 def _method(op: Operation, adapters: dict[str, str]) -> str:
-    lines = [f"    def {_snake(op.operation_id)}({_signature(op)}) -> {_qualified(op.response)}:"]
+    lines = [f"    def {_snake(op.operation_id)}({_signature(op)}) -> {op.response}:"]
     lines.append(f'        """``{op.method} {op.path}``{": " + op.summary if op.summary else ""}."""')
     path_expr = op.path
     for p in op.params:
@@ -233,48 +239,70 @@ def _method(op: Operation, adapters: dict[str, str]) -> str:
         lines.append(f"        return {adapters[op.response]}.validate_json(response.content)")
     else:
         lines.append(f"        response = {request}")
-        lines.append(f"        return models.{op.response}.model_validate_json(response.content)")
+        lines.append(f"        return {op.response}.model_validate_json(response.content)")
     return "\n".join(lines)
 
 
-def _resources_module(resources: list[Resource]) -> str:
+def _operation_models(op: Operation) -> set[str]:
+    names = _model_names(op.response)
+    if op.body_model:
+        names |= _model_names(op.body_model)
+    for param in op.params:
+        names |= _model_names(param.annotation)
+    return names
+
+
+def _resource_module(resource: Resource, model_module: dict[str, str]) -> str:
+    """One tag: its response adapters and its resource class, importing models from their modules."""
     adapters: dict[str, str] = {}
-    for resource in resources:
-        for op in resource.operations:
-            if op.response != "None" and not re.fullmatch(r"[A-Z][A-Za-z0-9]*", op.response):
-                adapters.setdefault(op.response, f"_{_snake(op.operation_id).upper()}_RESPONSE")
-    body = [
-        _method(op, adapters) for resource in resources for op in resource.operations
-    ] + list(adapters)
-    used = "\n".join(body)
-    typing_names = ["Final"] + (["Literal"] if "Literal[" in used else [])
+    for op in resource.operations:
+        if op.response != "None" and not re.fullmatch(r"[A-Z][A-Za-z0-9]*", op.response):
+            adapters.setdefault(op.response, f"_{_snake(op.operation_id).upper()}_RESPONSE")
+    methods = [_method(op, adapters) for op in resource.operations]
+    used = "\n".join(methods + list(adapters))
+    imports: dict[str, set[str]] = {}
+    for op in resource.operations:
+        for name in _operation_models(op):
+            imports.setdefault(model_module[name], set()).add(name)
+    typing_names = (["Final"] if adapters else []) + (["Literal"] if "Literal[" in used else [])
     out = [
         HEADER,
-        '"""Typed operations of the backend API, one class per OpenAPI tag."""',
+        f'"""Typed operations tagged ``{resource.tag}``."""',
         "",
-        "from functools import cached_property",
-        f"from typing import {', '.join(typing_names)}",
-        "from urllib.parse import quote",
+        *([f"from typing import {', '.join(typing_names)}"] if typing_names else []),
+        *(["from urllib.parse import quote"] if "quote(" in used else []),
         "",
-        "from pydantic import TypeAdapter",
-        "",
+        *(["from pydantic import TypeAdapter"] if adapters else []),
         *(["from pydantic import JsonValue"] if "JsonValue" in used else []),
-        "from trellis_contracts.api import models",
+        *[
+            f"from {PACKAGE}.models.{module} import {', '.join(sorted(names))}"
+            for module, names in sorted(imports.items())
+        ],
         "from trellis_contracts.transport import HttpTransport",
         "",
     ]
     for type_name, adapter in sorted(adapters.items(), key=lambda kv: kv[1]):
-        out.append(
-            f"{adapter}: Final[TypeAdapter[{_qualified(type_name)}]] = "
-            f"TypeAdapter({_qualified(type_name)})"
-        )
-    for resource in resources:
-        out += ["", "", f"class {resource.class_name}:"]
-        out.append(f'    """Operations tagged ``{resource.tag}``."""')
-        out += ["", "    def __init__(self, http: HttpTransport) -> None:", "        self._http = http"]
-        for op in resource.operations:
-            out += ["", _method(op, adapters)]
-    out += [
+        out.append(f"{adapter}: Final[TypeAdapter[{type_name}]] = TypeAdapter({type_name})")
+    out += ["", "", f"class {resource.class_name}:"]
+    out.append(f'    """Operations tagged ``{resource.tag}``."""')
+    out += ["", "    def __init__(self, http: HttpTransport) -> None:", "        self._http = http"]
+    for method in methods:
+        out += ["", method]
+    return "\n".join(out) + "\n"
+
+
+def _registry_module(resources: list[Resource]) -> str:
+    out = [
+        HEADER,
+        '"""``GeneratedResources``: one property per resource, the base of ``TrellisApi``."""',
+        "",
+        "from functools import cached_property",
+        "",
+        *[
+            f"from {PACKAGE}.resources.{resource.attribute} import {resource.class_name}"
+            for resource in resources
+        ],
+        "from trellis_contracts.transport import HttpTransport",
         "",
         "",
         "class GeneratedResources:",
@@ -292,36 +320,136 @@ def _resources_module(resources: list[Resource]) -> str:
     return "\n".join(out) + "\n"
 
 
-def _models(target: Path) -> None:
-    subprocess.run(
-        [
-            sys.executable, "-m", "datamodel_code_generator",
-            "--input", str(OPENAPI), "--output", str(target),
-            "--custom-file-header", HEADER,
-            *CODEGEN_ARGS,
-        ],
-        check=True,
-    )  # fmt: skip
-    text = target.read_text(encoding="utf-8")
+def _generate_models_source() -> str:
+    """All models in one module, as datamodel-code-generator writes them; split afterwards."""
+    with tempfile.TemporaryDirectory() as tmp:
+        target = Path(tmp) / "models.py"
+        subprocess.run(
+            [
+                sys.executable, "-m", "datamodel_code_generator",
+                "--input", str(OPENAPI), "--output", str(target),
+                *CODEGEN_ARGS,
+            ],
+            check=True,
+        )  # fmt: skip
+        text = target.read_text(encoding="utf-8")
     if re.search(r"\bAny\b", text):
-        raise SystemExit("models.py would contain typing.Any: give the schema a precise type")
+        raise SystemExit("models would contain typing.Any: give the schema a precise type")
+    return text
+
+
+def _split_models(source: str, resources: list[Resource]) -> tuple[dict[str, str], dict[str, str]]:
+    """
+    Splits the single models module by tag. A class belongs to a tag when that tag's operations
+    reach it (directly or through other classes, inline enums included); a class reached by several
+    tags, or by none, goes to ``common``. Returns module name -> source, and class -> module name.
+    """
+    tree = ast.parse(source)
+    classes = {node.name: node for node in tree.body if isinstance(node, ast.ClassDef)}
+    header_nodes = [node for node in tree.body if isinstance(node, (ast.Import, ast.ImportFrom))]
+    refs = {
+        name: {n.id for n in ast.walk(node) if isinstance(n, ast.Name) and n.id in classes} - {name}
+        for name, node in classes.items()
+    }
+
+    def closure(roots: set[str]) -> set[str]:
+        seen: set[str] = set()
+        stack = [root for root in roots if root in classes]
+        while stack:
+            name = stack.pop()
+            if name not in seen:
+                seen.add(name)
+                stack.extend(refs[name])
+        return seen
+
+    owners: dict[str, set[str]] = {name: set() for name in classes}
+    for resource in resources:
+        roots: set[str] = set()
+        for op in resource.operations:
+            roots |= _operation_models(op)
+        missing = roots - set(classes)
+        if missing:
+            raise SystemExit(f"operations name models the generator did not write: {sorted(missing)}")
+        for name in closure(roots):
+            owners[name].add(resource.attribute)
+    module_of = {
+        name: next(iter(tags)) if len(tags) == 1 else COMMON_MODULE for name, tags in owners.items()
+    }
+    imports_block = "\n".join(ast.get_source_segment(source, node) or "" for node in header_nodes)
+    modules: dict[str, str] = {}
+    for module in sorted(set(module_of.values())):
+        names = [name for name in classes if module_of[name] == module]
+        needed: dict[str, set[str]] = {}
+        for name in names:
+            for ref in refs[name]:
+                if module_of[ref] != module:
+                    needed.setdefault(module_of[ref], set()).add(ref)
+        body = "\n\n\n".join(ast.get_source_segment(source, classes[name]) or "" for name in names)
+        description = (
+            "Models shared by several API tags." if module == COMMON_MODULE else f"Models of the ``{module}`` API."
+        )
+        modules[module] = "\n".join(
+            [
+                HEADER,
+                f'"""{description}"""',
+                "",
+                imports_block,
+                *[
+                    f"from {PACKAGE}.models.{other} import {', '.join(sorted(refs_))}"
+                    for other, refs_ in sorted(needed.items())
+                ],
+                "",
+                "",
+                body,
+                "",
+            ]
+        )
+    return modules, module_of
+
+
+def _package_init(description: str) -> str:
+    return f'{HEADER}\n"""{description}"""\n'
 
 
 def generate(out: Path) -> None:
     out.mkdir(parents=True, exist_ok=True)
-    for stale in out.glob("*.py"):
+    for stale in sorted(out.rglob("*.py"), reverse=True):
         stale.unlink()
-    (out / "__init__.py").write_text(
-        f'{HEADER}\n"""Client code generated from the OpenAPI contract."""\n', encoding="utf-8"
-    )
-    _models(out / "models.py")
+    for stale_dir in sorted((p for p in out.rglob("*") if p.is_dir()), reverse=True):
+        if not any(stale_dir.iterdir()):
+            stale_dir.rmdir()
     document = json.loads(OPENAPI.read_text(encoding="utf-8"))
-    (out / "resources.py").write_text(_resources_module(_resources(document)), encoding="utf-8")
+    resources = _resources(document)
+    model_sources, model_module = _split_models(_generate_models_source(), resources)
+
+    (out / "__init__.py").write_text(
+        _package_init("Client code generated from the OpenAPI contract."), encoding="utf-8"
+    )
+    models_dir = out / "models"
+    models_dir.mkdir()
+    (models_dir / "__init__.py").write_text(
+        _package_init("Pydantic models of the API, one module per OpenAPI tag plus ``common``."),
+        encoding="utf-8",
+    )
+    for module, text in model_sources.items():
+        (models_dir / f"{module}.py").write_text(text, encoding="utf-8")
+    resources_dir = out / "resources"
+    resources_dir.mkdir()
+    (resources_dir / "__init__.py").write_text(
+        _package_init("One resource class per OpenAPI tag, one module each."), encoding="utf-8"
+    )
+    for resource in resources:
+        (resources_dir / f"{resource.attribute}.py").write_text(
+            _resource_module(resource, model_module), encoding="utf-8"
+        )
+    (out / "resource_registry.py").write_text(_registry_module(resources), encoding="utf-8")
+
     ruff = [sys.executable, "-m", "ruff"]
     pinned = ["--quiet", "--isolated", "--line-length", "100", "--target-version", "py312"]
     first_party = "lint.isort.known-first-party = ['trellis_contracts']"
+    # F401: the shared import block of the split models names more than each module uses.
     subprocess.run(
-        [*ruff, "check", *pinned, "--config", first_party, "--select", "I", "--fix", str(out)],
+        [*ruff, "check", *pinned, "--config", first_party, "--select", "I,F401", "--fix", str(out)],
         check=True,
     )
     subprocess.run([*ruff, "format", *pinned, str(out)], check=True)
@@ -331,7 +459,10 @@ def check() -> int:
     with tempfile.TemporaryDirectory() as tmp:
         fresh = Path(tmp) / "generated"
         generate(fresh)
-        names = sorted({p.name for p in fresh.glob("*.py")} | {p.name for p in OUTPUT.glob("*.py")})
+        names = sorted(
+            {p.relative_to(fresh).as_posix() for p in fresh.rglob("*.py")}
+            | {p.relative_to(OUTPUT).as_posix() for p in OUTPUT.rglob("*.py")}
+        )
         drift = []
         for name in names:
             old, new = OUTPUT / name, fresh / name
