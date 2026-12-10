@@ -8,4 +8,7 @@ public final class VideoRateLimitPolicies {
 
   /** Anonymous translation uploads, per client address. */
   public static final String TRANSLATE = "video-transcript-translation";
+
+  /** Anonymous practice answers, per client address. */
+  public static final String PRACTICE_ANSWER = "video-practice-answer";
 }
