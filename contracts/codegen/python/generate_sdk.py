@@ -17,6 +17,10 @@ Generated packages, split by OpenAPI tag so no file grows with the whole API:
   protocol (hand-written, ``trellis_contracts/transport.py``), so the consuming application supplies
   retries, 429 handling, token refresh and error mapping and this package stays dependency-light.
 * ``resource_registry.py``: ``GeneratedResources``, one property per resource, for ``TrellisApi``.
+* ``endpoints/paths.py``: every operation's path template, one class per tag
+  (``RoleGrantPaths.REVOKE``), shared by the resources and by any other caller.
+* ``endpoints/http_names.py``: ``HttpMethod``, ``HeaderName`` and ``QueryParam``. With the paths,
+  this leaves the resource methods without string literals of their own.
 
 The OpenAPI document is exported from the backend: ./gradlew :trellis-app:exportApiContracts.
 """
@@ -205,29 +209,42 @@ def _model_names(type_name: str) -> set[str]:
     }
 
 
-def _method(op: Operation, adapters: dict[str, str]) -> str:
+def _constant(name: str) -> str:
+    """``Idempotency-Key`` -> ``IDEMPOTENCY_KEY``: the member or constant name of a wire name."""
+    return _snake(name).upper()
+
+
+def _paths_class(resource: Resource) -> str:
+    """``RoleGrantResource`` -> ``RoleGrantPaths``: the class holding that tag's paths."""
+    return resource.class_name.removesuffix("Resource") + "Paths"
+
+
+def _path_reference(resource: Resource, op: Operation) -> str:
+    return f"{_paths_class(resource)}.{_constant(op.operation_id)}"
+
+
+def _method(resource: Resource, op: Operation, adapters: dict[str, str]) -> str:
     lines = [f"    def {_snake(op.operation_id)}({_signature(op)}) -> {op.response}:"]
     lines.append(f'        """``{op.method} {op.path}``{": " + op.summary if op.summary else ""}."""')
-    path_expr = op.path
-    for p in op.params:
-        if p.location == "path":
-            path_expr = path_expr.replace(
-                "{" + p.name + "}", "{quote(str(" + p.py_name + "), safe='')}"
-            )
-    path_literal = f'f"{path_expr}"' if "{" in path_expr else f'"{path_expr}"'
-    call = [f'"{op.method}"', path_literal]
-    for location, var in (("query", "params"), ("header", "headers")):
+    path_args = [
+        f"{p.name}=quote(str({p.py_name}), safe='')" for p in op.params if p.location == "path"
+    ]
+    path = _path_reference(resource, op)
+    path_expr = f"{path}.format({', '.join(path_args)})" if path_args else path
+    call = [f"HttpMethod.{op.method}", path_expr]
+    for location, var, names in (("query", "params", "QueryParam"), ("header", "headers", "HeaderName")):
         group = [p for p in op.params if p.location == location]
         if not group:
             continue
         lines.append(f"        {var}: dict[str, str] = {{}}")
         for p in group:
             value = p.py_name if p.annotation == "str" else f"str({p.py_name})"
+            key = f"{names}.{_constant(p.name)}"
             if p.required:
-                lines.append(f'        {var}["{p.name}"] = {value}')
+                lines.append(f"        {var}[{key}] = {value}")
             else:
                 lines.append(f"        if {p.py_name} is not None:")
-                lines.append(f'            {var}["{p.name}"] = {value}')
+                lines.append(f"            {var}[{key}] = {value}")
         call.append(f"{var}={var}")
     if op.body_model:
         call.append('json=body.model_dump(mode="json", by_alias=True, exclude_none=True)')
@@ -241,6 +258,46 @@ def _method(op: Operation, adapters: dict[str, str]) -> str:
         lines.append(f"        response = {request}")
         lines.append(f"        return {op.response}.model_validate_json(response.content)")
     return "\n".join(lines)
+
+
+def _paths_module(resources: list[Resource]) -> str:
+    """Every operation's path template, one class per tag, for any caller that needs a path."""
+    out = [
+        HEADER,
+        '"""Path templates of the API operations, one class per OpenAPI tag."""',
+        "",
+        "from typing import Final",
+    ]
+    for resource in resources:
+        out += ["", "", f"class {_paths_class(resource)}:", f'    """Paths of the ``{resource.tag}`` operations."""', ""]
+        out += [f'    {_constant(op.operation_id)}: Final = "{op.path}"' for op in resource.operations]
+    return "\n".join(out) + "\n"
+
+
+def _http_names_module(resources: list[Resource]) -> str:
+    """The wire vocabulary every resource shares: HTTP methods, header and query parameter names."""
+    operations = [op for resource in resources for op in resource.operations]
+    groups = {
+        "HttpMethod": ("HTTP methods the API uses.", sorted({op.method for op in operations})),
+        "HeaderName": (
+            "Request header names the operations send.",
+            sorted({p.name for op in operations for p in op.params if p.location == "header"}),
+        ),
+        "QueryParam": (
+            "Query parameter names the operations send.",
+            sorted({p.name for op in operations for p in op.params if p.location == "query"}),
+        ),
+    }
+    out = [
+        HEADER,
+        '"""Names on the wire, so the resource modules hold no string literals of their own."""',
+        "",
+        "from enum import StrEnum",
+    ]
+    for class_name, (doc, values) in groups.items():
+        out += ["", "", f"class {class_name}(StrEnum):", f'    """{doc}"""', ""]
+        out += [f'    {_constant(value)} = "{value}"' for value in values] or ["    pass"]
+    return "\n".join(out) + "\n"
 
 
 def _operation_models(op: Operation) -> set[str]:
@@ -258,7 +315,7 @@ def _resource_module(resource: Resource, model_module: dict[str, str]) -> str:
     for op in resource.operations:
         if op.response != "None" and not re.fullmatch(r"[A-Z][A-Za-z0-9]*", op.response):
             adapters.setdefault(op.response, f"_{_snake(op.operation_id).upper()}_RESPONSE")
-    methods = [_method(op, adapters) for op in resource.operations]
+    methods = [_method(resource, op, adapters) for op in resource.operations]
     used = "\n".join(methods + list(adapters))
     imports: dict[str, set[str]] = {}
     for op in resource.operations:
@@ -278,6 +335,8 @@ def _resource_module(resource: Resource, model_module: dict[str, str]) -> str:
             f"from {PACKAGE}.models.{module} import {', '.join(sorted(names))}"
             for module, names in sorted(imports.items())
         ],
+        f"from {PACKAGE}.endpoints.http_names import HeaderName, HttpMethod, QueryParam",
+        f"from {PACKAGE}.endpoints.paths import {_paths_class(resource)}",
         "from trellis_contracts.transport import HttpTransport",
         "",
     ]
@@ -443,6 +502,14 @@ def generate(out: Path) -> None:
             _resource_module(resource, model_module), encoding="utf-8"
         )
     (out / "resource_registry.py").write_text(_registry_module(resources), encoding="utf-8")
+    endpoints_dir = out / "endpoints"
+    endpoints_dir.mkdir()
+    (endpoints_dir / "__init__.py").write_text(
+        _package_init("What the operations put on the wire: paths, methods, header and query names."),
+        encoding="utf-8",
+    )
+    (endpoints_dir / "paths.py").write_text(_paths_module(resources), encoding="utf-8")
+    (endpoints_dir / "http_names.py").write_text(_http_names_module(resources), encoding="utf-8")
 
     ruff = [sys.executable, "-m", "ruff"]
     pinned = ["--quiet", "--isolated", "--line-length", "100", "--target-version", "py312"]
