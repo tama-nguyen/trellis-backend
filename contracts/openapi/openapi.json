@@ -473,6 +473,22 @@
         ],
         "type": "object"
       },
+      "PracticeAnswerView": {
+        "properties": {
+          "answeredAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "answeredAt",
+          "id"
+        ],
+        "type": "object"
+      },
       "Problem": {
         "description": "RFC 7807 problem details plus Trellis extensions",
         "properties": {
@@ -526,6 +542,75 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "RecordPracticeAnswerRequest": {
+        "properties": {
+          "answers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "correctCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "kind": {
+            "enum": [
+              "FILL_BLANK",
+              "DICTATION",
+              "SHADOWING"
+            ],
+            "type": "string"
+          },
+          "language": {
+            "type": "string"
+          },
+          "learnerKey": {
+            "type": "string"
+          },
+          "score": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "segmentEndMs": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "segmentStartMs": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "sentence": {
+            "type": "string"
+          },
+          "totalCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "transcriptId": {
+            "type": "string"
+          },
+          "userId": {
+            "type": "string"
+          },
+          "videoId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "answers",
+          "correctCount",
+          "kind",
+          "language",
+          "score",
+          "segmentEndMs",
+          "segmentStartMs",
+          "sentence",
+          "totalCount",
+          "videoId"
+        ],
         "type": "object"
       },
       "RecordTranscriptResultRequest": {
@@ -776,6 +861,27 @@
         ],
         "type": "object"
       },
+      "SaveTranslationRequest": {
+        "properties": {
+          "engine": {
+            "enum": [
+              "BROWSER_ON_DEVICE"
+            ],
+            "type": "string"
+          },
+          "segments": {
+            "items": {
+              "$ref": "#/components/schemas/SegmentRequest"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "engine",
+          "segments"
+        ],
+        "type": "object"
+      },
       "Segment": {
         "properties": {
           "endMs": {
@@ -858,6 +964,12 @@
       },
       "TranscriptView": {
         "properties": {
+          "availableTranslations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "completedAt": {
             "format": "date-time",
             "type": "string"
@@ -917,6 +1029,7 @@
           }
         },
         "required": [
+          "availableTranslations",
           "id",
           "language",
           "requestedAt",
@@ -924,6 +1037,40 @@
           "status",
           "translation",
           "videoId"
+        ],
+        "type": "object"
+      },
+      "TranslationView": {
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "engine": {
+            "enum": [
+              "BROWSER_ON_DEVICE"
+            ],
+            "type": "string"
+          },
+          "segments": {
+            "items": {
+              "$ref": "#/components/schemas/Segment"
+            },
+            "type": "array"
+          },
+          "targetLanguage": {
+            "type": "string"
+          },
+          "transcriptId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "createdAt",
+          "engine",
+          "segments",
+          "targetLanguage",
+          "transcriptId"
         ],
         "type": "object"
       },
@@ -2258,6 +2405,46 @@
         ]
       }
     },
+    "/api/video-practice/answers": {
+      "post": {
+        "operationId": "recordAnswer",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordPracticeAnswerRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PracticeAnswerView"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "video-practice"
+        ]
+      }
+    },
     "/api/video-transcripts": {
       "post": {
         "operationId": "requestTranscript",
@@ -2367,6 +2554,110 @@
               "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/TranscriptView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "video-transcript"
+        ]
+      }
+    },
+    "/api/video-transcripts/{id}/translations/{language}": {
+      "get": {
+        "operationId": "getTranslation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "language",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TranslationView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "video-transcript"
+        ]
+      },
+      "put": {
+        "operationId": "saveTranslation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "language",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveTranslationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TranslationView"
                 }
               }
             },
