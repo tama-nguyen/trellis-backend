@@ -13,6 +13,8 @@ trellis:
       learningcontent-create: 30/PT1M
       # Anonymous endpoint, keyed by client address; remove with the login phase of TL-7.
       video-transcript-request: 10/PT1M
+      # Anonymous translation uploads, keyed by client address; remove with the login phase of TL-7.
+      video-transcript-translation: 20/PT1M
     http:
       trusted-proxies: ${TRELLIS_RATE_LIMIT_TRUSTED_PROXIES:}
       auth: 60/PT1M

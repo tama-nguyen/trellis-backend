@@ -93,6 +93,28 @@ public record VideoTranscript(
     return status == TranscriptStatus.PENDING;
   }
 
+  public boolean isReady() {
+    return status == TranscriptStatus.READY;
+  }
+
+  /**
+   * Whether {@code other} has exactly this transcript's timeline: as many segments, each with the
+   * same start and end. A translation must, or its lines would not pair with the sentences.
+   */
+  public boolean hasTimelineOf(final List<TranscriptSegment> other) {
+    if (other.size() != segments.size()) {
+      return false;
+    }
+    for (int index = 0; index < segments.size(); index++) {
+      final TranscriptSegment mine = segments.get(index);
+      final TranscriptSegment theirs = other.get(index);
+      if (mine.startMs() != theirs.startMs() || mine.endMs() != theirs.endMs()) {
+        return false;
+      }
+    }
+    return true;
+  }
+
   /**
    * True for a transient failure that has been failed for at least {@code delay}: asking again may
    * now succeed, so the next request should queue a new attempt instead of replaying the failure.

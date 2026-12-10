@@ -7,6 +7,10 @@ import io.trellis.common.error.ErrorCode;
 public enum VideoErrorCode implements ErrorCode {
   /** Unknown id, or an id that is not a decimal Long (both answer the same). */
   VIDEO_TRANSCRIPT_NOT_FOUND(ErrorCategory.NOT_FOUND, "Video transcript not found"),
+  /** No stored translation of the transcript into the asked language. */
+  VIDEO_TRANSLATION_NOT_FOUND(ErrorCategory.NOT_FOUND, "Video transcript translation not found"),
+  /** Translations are only accepted for a ready transcript. */
+  VIDEO_TRANSCRIPT_NOT_READY(ErrorCategory.CONFLICT, "Video transcript is not ready"),
   /** The requested change is not allowed from the current status. */
   VIDEO_TRANSCRIPT_INVALID_TRANSITION(
       ErrorCategory.CONFLICT, "Video transcript status does not allow this change");

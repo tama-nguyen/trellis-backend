@@ -35,3 +35,5 @@ databaseChangeLog:
       file: db/changelog/identity/004-identity-mail-job.sql
   - include:
       file: db/changelog/platform/security/003-security-event.sql
+  - include:
+      file: db/changelog/learning-content/005-video-transcript-translation.sql

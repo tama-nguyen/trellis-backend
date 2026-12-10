@@ -5,4 +5,7 @@ public final class VideoRateLimitPolicies {
 
   /** Anonymous transcript requests, per client address. */
   public static final String REQUEST = "video-transcript-request";
+
+  /** Anonymous translation uploads, per client address. */
+  public static final String TRANSLATE = "video-transcript-translation";
 }

@@ -18,6 +18,7 @@ import java.util.List;
  * @param segments empty until the transcript is ready
  * @param translation empty unless a target language was requested and the transcript is ready
  * @param completedAt null while pending
+ * @param availableTranslations target languages of stored machine translations, sorted
  */
 public record TranscriptView(
     @NotNull String id,
@@ -31,7 +32,8 @@ public record TranscriptView(
     @NotNull List<Segment> segments,
     @NotNull List<Segment> translation,
     @NotNull Instant requestedAt,
-    Instant completedAt) {
+    Instant completedAt,
+    @NotNull List<String> availableTranslations) {
 
   public record VideoInfo(String title, String channelName) {}
 
