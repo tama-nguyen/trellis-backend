@@ -1,22 +1,27 @@
 # The Python contract package published from this repo (decision T22). Everything under
-# src/trellis_contracts/events/ and src/trellis_contracts/api/ is generated from contracts/; the rest
-# (transport.py, client.py) is hand-written glue. Release: docs/architecture/contracts.md.
+# src/trellis_contracts/events/, src/trellis_contracts/api/ and the copied src/trellis_contracts/contracts/
+# are generated from contracts/; the rest (transport.py, client.py, resources.py) is hand-written glue.
+# Release: docs/architecture/contracts.md, ADR 0008.
 #
-# The version is a placeholder: the publish job rewrites it from the git tag
-# (scripts/contracts/version.sh), so nothing has to be bumped by hand in a merge request.
+# The version is a placeholder: .github/workflows/release-contracts.yml rewrites it from the git tag
+# (build-logic/scripts/contracts/version.sh), so nothing has to be bumped by hand in a pull request.
 [project]
 name = "trellis-contracts"
 version = "0.0.0"
-description = "Generated Trellis contracts: event payload models and a typed client for the backend API."
+description = "Generated Trellis contracts: event payload models, event JSON Schemas and a typed client for the backend API."
 readme = "README.md"
 requires-python = ">=3.12"
 license = "Apache-2.0"
 dependencies = [
-    "pydantic>=2.9,<3",
+    # The email extra: the generated API models use EmailStr (OpenAPI format "email"), which fails
+    # at import time without email-validator.
+    "pydantic[email]>=2.9,<3",
 ]
 
 [project.urls]
-Homepage = "https://github.com/tama-nguyen/trellis-backend"
+Homepage = "https://github.com/trellis-lms/trellis-backend/tree/main/contracts"
+Repository = "https://github.com/trellis-lms/trellis-backend"
+Releases = "https://github.com/trellis-lms/trellis-backend/releases"
 
 [build-system]
 requires = ["uv_build>=0.9,<0.14"]
