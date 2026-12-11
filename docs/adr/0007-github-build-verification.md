@@ -1,6 +1,7 @@
 # ADR 0007: GitHub Actions for build verification
 
-Accepted 2026-11-28.
+Accepted 2026-11-28. The "no release or package publication" clause is superseded by
+[ADR 0008](0008-publish-contract-packages.md) (2026-12-11); the rest stands.
 
 ## Context
 

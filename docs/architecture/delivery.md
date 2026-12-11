@@ -1,7 +1,8 @@
 # Delivery: local images and GitHub build verification
 
-GitHub Actions builds and verifies this repository. Release creation, registry publication and
-deployment are deferred under [ADR 0007](../adr/0007-github-build-verification.md).
+GitHub Actions builds and verifies this repository under
+[ADR 0007](../adr/0007-github-build-verification.md). Contract packages are released from tags under
+[ADR 0008](../adr/0008-publish-contract-packages.md); deployment stays deferred.
 
 ## GitHub Actions
 
@@ -26,13 +27,15 @@ check.
 
 Reports are uploaded even after failure (unless cancelled), with seven-day retention. The JAR and
 contract distributions are downloadable artifacts. Container images are built locally and discarded
-with the runner; no login, push, package publish, release, SSH or deploy step exists.
+with the runner; the CI workflow has no login, push, package publish, release, SSH or deploy step.
+Only the release workflow below publishes, and only the contract packages.
 
 ## Security and maintenance
 
 Tools are installed from `mise.toml`; workflow YAML does not duplicate their versions.
 Actions are pinned to full commit SHAs, with weekly Dependabot updates. Workflow tokens have only
-`contents: read`; checkout credentials are not persisted. PR code runs through `pull_request`, not
+`contents: read`, except the `publish` job of the contract release workflow, which declares its own
+write permissions inside the protected `contracts-release` environment; checkout credentials are not persisted. PR code runs through `pull_request`, not
 `pull_request_target`. Gradle uses the basic GitHub cache provider, with writes restricted to the
 default branch. Configuration-cache entries are not shared without an encryption key. No Build Scan
 publication is enabled. Superseded PR runs are cancelled and every default-branch run can finish.
@@ -45,8 +48,51 @@ publication is enabled. Superseded PR runs are cancelled and every default-branc
 2. Merge the workflow into the default branch to expose **Actions → CI → Run workflow**.
 3. Run once with `run_tests=true`, then make **Backend build** and **Contract packages** required
    checks in the branch ruleset. Require pull requests and prevent direct pushes as appropriate.
-4. Review Dependabot action updates. Registry, release and deployment settings belong to a later
-   approved workflow.
+4. Review Dependabot action updates. Contract release settings: see below. Deployment settings
+   belong to a later approved workflow.
+
+## Contract releases
+
+[Release workflow](../../.github/workflows/release-contracts.yml), decided in ADR 0008.
+
+| Trigger | What runs |
+| --- | --- |
+| Push of a tag `contracts-vX.Y.Z` or `contracts-vX.Y.Z-rc.N` | `build`, then `publish` after approval |
+| Manual **Run workflow** | `build` only: a dry run with version `0.0.0-dev.<run>`, packages kept as a 7-day artifact |
+
+`build` has a read-only token. It checks that the tagged commit is on `main`, runs the generators in
+check mode, stamps the version with `build-logic/scripts/contracts/version.sh`, fails unless the
+stamped versions match the tag, packs the npm package, builds the wheel and sdist, fails unless the
+wheel contains the event schemas, and writes `SHA256SUMS`.
+
+`publish` runs in the environment `contracts-release` and declares its own permissions
+(`contents: write`, `packages: write`, `id-token: write`, `attestations: write`); the repository
+default token stays read-only. It attests every file with `actions/attest-build-provenance`,
+publishes the npm tarball to GitHub Packages with `GITHUB_TOKEN` (dist-tag `next` for an rc), and
+creates the GitHub Release with the wheel, sdist, tarball and `SHA256SUMS` (a pre-release for an rc).
+
+### Owner setup (once, before the first tag)
+
+1. Organization `trellis-lms` → Settings → Packages: allow public packages if creation is restricted.
+2. `trellis-backend` → Settings → Environments → **New environment** `contracts-release`: add the
+   owner as required reviewer; under deployment branches and tags allow only tags matching
+   `contracts-v*`.
+3. `trellis-backend` → Settings → Rules → Rulesets → **New tag ruleset** targeting `contracts-v*`:
+   restrict creations, updates and deletions, with only the owner on the bypass list.
+4. Push the first tag from `main`, for example `git tag contracts-v0.1.0-rc.1 && git push origin
+   contracts-v0.1.0-rc.1`, then approve the `publish` job.
+5. After the first publish: check that `@trellis-lms/contracts` is public and linked to
+   `trellis-backend`, and grant `trellis-web` **read** in the package's **Manage Actions access**.
+
+Verify a release:
+
+```sh
+gh release view contracts-v0.1.0-rc.1 --repo trellis-lms/trellis-backend
+gh attestation verify trellis_contracts-0.1.0rc1-py3-none-any.whl --repo trellis-lms/trellis-backend
+npm view @trellis-lms/contracts@0.1.0-rc.1 --registry https://npm.pkg.github.com   # needs a PAT
+```
+
+A broken release is not deleted: mark the GitHub Release with a warning and publish the next patch.
 
 ## Local image
 

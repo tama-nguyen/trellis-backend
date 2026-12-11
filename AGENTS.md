@@ -35,7 +35,7 @@ exported OpenAPI document and GraphQL schema, published as client packages) and 
 | `trellis-app/` | the deployable that assembles everything | this file |
 | `contracts/` | event schemas, OpenAPI, GraphQL schema; published as packages | `docs/architecture/contracts.md` |
 | `build-logic/docker/`, `build-logic/scripts/dev/` | images and the local stack (`build-logic/scripts/dev/trellis-dev.sh --help`) | `docs/architecture/delivery.md` |
-| `.github/workflows/` | GitHub Actions build checks; no publish/deploy | `docs/architecture/delivery.md` |
+| `.github/workflows/` | GitHub Actions build checks; tag-driven contract release (ADR 0008); no deploy | `docs/architecture/delivery.md` |
 | `docs/` | ADRs (`docs/adr/`), architecture, `docs/how/breaking-changes.md` | - |
 | `.agent-skills/`, `.claude/` | portable agent skills; Claude Code settings and hooks | `.agent-skills/README.md` |
 

@@ -1,11 +1,17 @@
 # trellis-contracts (Python)
 
 Generated from the Trellis backend contracts: event payload models and a typed client for the REST
-API. Build CI uploads distributions; registry publication is deferred. Never edit generated modules.
-After the first release, configure the selected registry and pin a version:
+API, plus the event JSON Schemas, examples and shared test vectors. Never edit generated modules.
+Released from the backend tag `contracts-vX.Y.Z` as a wheel and sdist attached to the GitHub Release
+(ADR 0008); GitHub Packages has no Python registry. Pin the release URL (no credentials while the
+repository is public):
 
-```bash
-uv add trellis-contracts==1.4.0
+```toml
+[project]
+dependencies = ["trellis-contracts==0.1.0"]
+
+[tool.uv.sources]
+trellis-contracts = { url = "https://github.com/trellis-lms/trellis-backend/releases/download/contracts-v0.1.0/trellis_contracts-0.1.0-py3-none-any.whl" }
 ```
 
 ```python
@@ -17,6 +23,10 @@ page = api.notification.list_notifications(first=20)     # typed request and res
 
 model = PAYLOAD_MODELS[("notification.published", 1)]
 payload = model.model_validate(message["payload"])
+
+from trellis_contracts.resources import contracts_dir
+
+envelope_schema = contracts_dir() / "events" / "envelope.schema.json"
 ```
 
 What is inside:
@@ -29,6 +39,7 @@ What is inside:
 | `trellis_contracts.api.resource_registry` | `GeneratedResources`, every resource as a property, the base of `TrellisApi` |
 | `trellis_contracts.transport` | the `HttpTransport` protocol the consumer implements               |
 | `trellis_contracts.client` | `TrellisApi`, the resources bound to one transport                    |
+| `trellis_contracts.resources` | `contracts_dir()`: the packaged `events/`, `examples/` and `testdata/`, laid out like the backend's `contracts/` |
 
 Models are tolerant readers (`extra="ignore"`), so a consumer pinned to an older minor version keeps
 working when the backend adds a field. Release process and versioning:
