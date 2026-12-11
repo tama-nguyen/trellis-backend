@@ -4,3 +4,5 @@ databaseChangeLog:
       file: db/changelog/db.changelog-schema.yaml
   - include:
       file: db/changelog/identity/002-dev-users.sql
+  - include:
+      file: db/changelog/learning-content/dev/001-transcript-worker-user.sql

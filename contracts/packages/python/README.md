@@ -24,7 +24,9 @@ What is inside:
 | Module                     | What                                                                 |
 | -------------------------- | -------------------------------------------------------------------- |
 | `trellis_contracts.events` | envelope + one module per `contracts/events/<type>/vN.schema.json`, and `PAYLOAD_MODELS` |
-| `trellis_contracts.api`    | pydantic models of the OpenAPI schemas, one resource class per tag    |
+| `trellis_contracts.api.models.<tag>` | pydantic models of the OpenAPI schemas used by one tag; shared ones in `models.common` |
+| `trellis_contracts.api.resources.<tag>` | one resource class per OpenAPI tag (`resources.video_transcript.VideoTranscriptResource`) |
+| `trellis_contracts.api.resource_registry` | `GeneratedResources`, every resource as a property, the base of `TrellisApi` |
 | `trellis_contracts.transport` | the `HttpTransport` protocol the consumer implements               |
 | `trellis_contracts.client` | `TrellisApi`, the resources bound to one transport                    |
 

@@ -473,6 +473,22 @@
         ],
         "type": "object"
       },
+      "PracticeAnswerView": {
+        "properties": {
+          "answeredAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "answeredAt",
+          "id"
+        ],
+        "type": "object"
+      },
       "Problem": {
         "description": "RFC 7807 problem details plus Trellis extensions",
         "properties": {
@@ -528,6 +544,148 @@
         },
         "type": "object"
       },
+      "RecordPracticeAnswerRequest": {
+        "properties": {
+          "answers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "correctCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "kind": {
+            "enum": [
+              "FILL_BLANK",
+              "DICTATION",
+              "SHADOWING"
+            ],
+            "type": "string"
+          },
+          "language": {
+            "type": "string"
+          },
+          "learnerKey": {
+            "type": "string"
+          },
+          "score": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "segmentEndMs": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "segmentStartMs": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "sentence": {
+            "type": "string"
+          },
+          "totalCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "transcriptId": {
+            "type": "string"
+          },
+          "userId": {
+            "type": "string"
+          },
+          "videoId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "answers",
+          "correctCount",
+          "kind",
+          "language",
+          "score",
+          "segmentEndMs",
+          "segmentStartMs",
+          "sentence",
+          "totalCount",
+          "videoId"
+        ],
+        "type": "object"
+      },
+      "RecordTranscriptResultRequest": {
+        "properties": {
+          "failureCode": {
+            "enum": [
+              "NO_CAPTIONS",
+              "VIDEO_UNAVAILABLE",
+              "LOGIN_REQUIRED",
+              "LANGUAGE_UNAVAILABLE",
+              "UPSTREAM_BLOCKED",
+              "UPSTREAM_ERROR"
+            ],
+            "type": "string"
+          },
+          "outcome": {
+            "enum": [
+              "READY",
+              "FAILED"
+            ],
+            "type": "string"
+          },
+          "segments": {
+            "items": {
+              "$ref": "#/components/schemas/SegmentRequest"
+            },
+            "type": "array"
+          },
+          "track": {
+            "$ref": "#/components/schemas/TrackRequest"
+          },
+          "translation": {
+            "items": {
+              "$ref": "#/components/schemas/SegmentRequest"
+            },
+            "type": "array"
+          },
+          "video": {
+            "$ref": "#/components/schemas/VideoInfoRequest"
+          }
+        },
+        "required": [
+          "outcome"
+        ],
+        "type": "object"
+      },
+      "RecordTranslationResultRequest": {
+        "properties": {
+          "failureCode": {
+            "enum": [
+              "NOT_CONFIGURED",
+              "OUTPUT_INVALID",
+              "UPSTREAM_ERROR"
+            ],
+            "type": "string"
+          },
+          "outcome": {
+            "enum": [
+              "READY",
+              "FAILED"
+            ],
+            "type": "string"
+          },
+          "segments": {
+            "items": {
+              "$ref": "#/components/schemas/SegmentRequest"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "outcome"
+        ],
+        "type": "object"
+      },
       "RefreshRequest": {
         "properties": {
           "refreshToken": {
@@ -577,6 +735,38 @@
             "type": "integer"
           }
         },
+        "type": "object"
+      },
+      "RequestTranscriptRequest": {
+        "properties": {
+          "language": {
+            "type": "string"
+          },
+          "preferHostedCaptions": {
+            "type": "boolean"
+          },
+          "translateTo": {
+            "type": "string"
+          },
+          "videoId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "language",
+          "videoId"
+        ],
+        "type": "object"
+      },
+      "RequestTranslationRequest": {
+        "properties": {
+          "targetLanguage": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "targetLanguage"
+        ],
         "type": "object"
       },
       "ResetPasswordRequest": {
@@ -712,6 +902,275 @@
           "subjectId",
           "subjectType"
         ],
+        "type": "object"
+      },
+      "SaveTranslationRequest": {
+        "properties": {
+          "engine": {
+            "enum": [
+              "BROWSER_ON_DEVICE",
+              "SERVER_MACHINE"
+            ],
+            "type": "string"
+          },
+          "segments": {
+            "items": {
+              "$ref": "#/components/schemas/SegmentRequest"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "engine",
+          "segments"
+        ],
+        "type": "object"
+      },
+      "Segment": {
+        "properties": {
+          "endMs": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "startMs": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "endMs",
+          "startMs",
+          "text"
+        ],
+        "type": "object"
+      },
+      "SegmentRequest": {
+        "properties": {
+          "endMs": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "startMs": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "endMs",
+          "startMs",
+          "text"
+        ],
+        "type": "object"
+      },
+      "Track": {
+        "properties": {
+          "kind": {
+            "enum": [
+              "MANUAL",
+              "GENERATED"
+            ],
+            "type": "string"
+          },
+          "sourceLanguage": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "sourceLanguage"
+        ],
+        "type": "object"
+      },
+      "TrackRequest": {
+        "properties": {
+          "kind": {
+            "enum": [
+              "MANUAL",
+              "GENERATED"
+            ],
+            "type": "string"
+          },
+          "sourceLanguage": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "sourceLanguage"
+        ],
+        "type": "object"
+      },
+      "TranscriptView": {
+        "properties": {
+          "availableTranslations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "completedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "failureCode": {
+            "enum": [
+              "NO_CAPTIONS",
+              "VIDEO_UNAVAILABLE",
+              "LOGIN_REQUIRED",
+              "LANGUAGE_UNAVAILABLE",
+              "UPSTREAM_BLOCKED",
+              "UPSTREAM_ERROR"
+            ],
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "language": {
+            "type": "string"
+          },
+          "requestedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "segments": {
+            "items": {
+              "$ref": "#/components/schemas/Segment"
+            },
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "PENDING",
+              "READY",
+              "FAILED"
+            ],
+            "type": "string"
+          },
+          "track": {
+            "$ref": "#/components/schemas/Track"
+          },
+          "translateTo": {
+            "type": "string"
+          },
+          "translation": {
+            "items": {
+              "$ref": "#/components/schemas/Segment"
+            },
+            "type": "array"
+          },
+          "video": {
+            "$ref": "#/components/schemas/VideoInfo"
+          },
+          "videoId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "availableTranslations",
+          "id",
+          "language",
+          "requestedAt",
+          "segments",
+          "status",
+          "translation",
+          "videoId"
+        ],
+        "type": "object"
+      },
+      "TranslationRequestView": {
+        "properties": {
+          "failureCode": {
+            "enum": [
+              "NOT_CONFIGURED",
+              "OUTPUT_INVALID",
+              "UPSTREAM_ERROR"
+            ],
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "PENDING",
+              "READY",
+              "FAILED"
+            ],
+            "type": "string"
+          },
+          "targetLanguage": {
+            "type": "string"
+          },
+          "transcriptId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "targetLanguage",
+          "transcriptId"
+        ],
+        "type": "object"
+      },
+      "TranslationView": {
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "engine": {
+            "enum": [
+              "BROWSER_ON_DEVICE",
+              "SERVER_MACHINE"
+            ],
+            "type": "string"
+          },
+          "segments": {
+            "items": {
+              "$ref": "#/components/schemas/Segment"
+            },
+            "type": "array"
+          },
+          "targetLanguage": {
+            "type": "string"
+          },
+          "transcriptId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "createdAt",
+          "engine",
+          "segments",
+          "targetLanguage",
+          "transcriptId"
+        ],
+        "type": "object"
+      },
+      "VideoInfo": {
+        "properties": {
+          "channelName": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "VideoInfoRequest": {
+        "properties": {
+          "channelName": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "Violation": {
@@ -2020,6 +2479,436 @@
         },
         "tags": [
           "role-grant"
+        ]
+      }
+    },
+    "/api/video-practice/answers": {
+      "post": {
+        "operationId": "recordAnswer",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordPracticeAnswerRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PracticeAnswerView"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "video-practice"
+        ]
+      }
+    },
+    "/api/video-transcripts": {
+      "post": {
+        "operationId": "requestTranscript",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestTranscriptRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TranscriptView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "video-transcript"
+        ]
+      }
+    },
+    "/api/video-transcripts/{id}": {
+      "get": {
+        "operationId": "getTranscript",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TranscriptView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "video-transcript"
+        ]
+      }
+    },
+    "/api/video-transcripts/{id}/result": {
+      "put": {
+        "operationId": "recordResult",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordTranscriptResultRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TranscriptView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "video-transcript"
+        ]
+      }
+    },
+    "/api/video-transcripts/{id}/translation-requests": {
+      "post": {
+        "operationId": "requestTranslation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestTranslationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TranslationRequestView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "video-transcript"
+        ]
+      }
+    },
+    "/api/video-transcripts/{id}/translation-requests/{language}": {
+      "get": {
+        "operationId": "getTranslationRequest",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "language",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TranslationRequestView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "video-transcript"
+        ]
+      }
+    },
+    "/api/video-transcripts/{id}/translation-requests/{language}/result": {
+      "put": {
+        "operationId": "recordTranslationResult",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "language",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordTranslationResultRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TranslationRequestView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "video-transcript"
+        ]
+      }
+    },
+    "/api/video-transcripts/{id}/translations/{language}": {
+      "get": {
+        "operationId": "getTranslation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "language",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TranslationView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "video-transcript"
+        ]
+      },
+      "put": {
+        "operationId": "saveTranslation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "language",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveTranslationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TranslationView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "video-transcript"
         ]
       }
     }
