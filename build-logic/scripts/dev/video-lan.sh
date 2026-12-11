@@ -3,6 +3,9 @@
 # phone on the same Wi-Fi can open the video-study feature. DEV ONLY: the keys below are throwaway
 # local values. Server translation needs TRELLIS_ANTHROPIC_API_KEY in the environment of `up`;
 # without it the translation worker still runs and answers every request NOT_CONFIGURED.
+# Hosted captions (Supadata, tried first for phones and tablets) read TRELLIS_SUPADATA_API_KEY, or
+# else the one-line key file $BACKEND_DIR/supadata, bare or NAME=key (keep it out of git); without either the
+# transcript worker asks YouTube only.
 #
 #   video-lan.sh up [--https]   start what is not running yet, print the phone URL
 #   video-lan.sh down           stop the four processes (docker is left alone)
@@ -141,6 +144,20 @@ start_worker() {
     log "worker already running"
     return 0
   fi
+  local key_file="$BACKEND_DIR/supadata" exported_key=no
+  if [[ -z "${TRELLIS_SUPADATA_API_KEY:-}" && -s "$key_file" ]]; then
+    # Read, never echoed; exported only while the worker is spawned. The file may hold the bare
+    # key or a NAME=key line, so keep what follows the last "=".
+    TRELLIS_SUPADATA_API_KEY="$(tr -d '[:space:]' < "$key_file")"
+    TRELLIS_SUPADATA_API_KEY="${TRELLIS_SUPADATA_API_KEY##*=}"
+    export TRELLIS_SUPADATA_API_KEY
+    exported_key=yes
+  fi
+  if [[ -n "${TRELLIS_SUPADATA_API_KEY:-}" ]]; then
+    log "hosted captions enabled for phones and tablets"
+  else
+    log "hosted captions disabled: no TRELLIS_SUPADATA_API_KEY and no $key_file"
+  fi
   log "starting video-transcript worker"
   TRELLIS_EVENTS_TRANSPORT=kafka \
   TRELLIS_KAFKA_BOOTSTRAP_SERVERS="localhost:${KAFKA_PORT}" \
@@ -148,6 +165,7 @@ start_worker() {
   TRELLIS_API_INTERNAL_KEY="$DEV_INTERNAL_KEY" \
   TRELLIS_API_DELEGATED_USER_ID="$DEV_DELEGATED_USER_ID" \
     spawn worker "$AI_DIR" uv run trellis worker run video-transcript
+  if [[ "$exported_key" == yes ]]; then unset TRELLIS_SUPADATA_API_KEY; fi
   wait_for worker "http://127.0.0.1:${WORKER_HEALTH_PORT}/health/ready" "$WAIT_SECONDS_WORKER"
 }
 
