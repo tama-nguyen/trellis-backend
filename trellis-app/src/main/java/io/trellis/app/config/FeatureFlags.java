@@ -1,5 +1,6 @@
 package io.trellis.app.config;
 
+import io.trellis.learningcontent.api.security.VideoFeatureFlags;
 import io.trellis.platform.aspect.feature.FeatureFlagSource;
 import java.time.LocalDate;
 import java.util.LinkedHashMap;
@@ -22,7 +23,8 @@ import org.springframework.beans.factory.annotation.Value;
  * deliberately.
  *
  * <p>notificationSearch: sample flag: search box on the notification list (client visible) opsApi:
- * operator endpoints for DLQ replay and read-model rebuild
+ * operator endpoints for DLQ replay and read-model rebuild videoTranscripts: the anonymous
+ * transcript endpoints of the video feature, removed with the login phase of TL-7
  */
 @Getter
 @Accessors(fluent = true)
@@ -52,7 +54,19 @@ public final class FeatureFlags implements FeatureFlagSource {
   @Value("${trellis.features.ops-api.client-visible:false}")
   private boolean opsApiClientVisible;
 
-  public FeatureFlags(Flag notificationSearch, Flag opsApi) {
+  @Value("${trellis.features.video-transcripts.enabled:false}")
+  private boolean videoTranscriptsEnabled;
+
+  @Value("${trellis.features.video-transcripts.owner:unowned}")
+  private String videoTranscriptsOwner;
+
+  @Value("${trellis.features.video-transcripts.sunset:}")
+  private LocalDate videoTranscriptsSunset;
+
+  @Value("${trellis.features.video-transcripts.client-visible:false}")
+  private boolean videoTranscriptsClientVisible;
+
+  public FeatureFlags(Flag notificationSearch, Flag opsApi, Flag videoTranscripts) {
     this.notificationSearchEnabled = notificationSearch.enabled();
     this.notificationSearchOwner = notificationSearch.owner();
     this.notificationSearchSunset = notificationSearch.sunset();
@@ -61,6 +75,10 @@ public final class FeatureFlags implements FeatureFlagSource {
     this.opsApiOwner = opsApi.owner();
     this.opsApiSunset = opsApi.sunset();
     this.opsApiClientVisible = opsApi.clientVisible();
+    this.videoTranscriptsEnabled = videoTranscripts.enabled();
+    this.videoTranscriptsOwner = videoTranscripts.owner();
+    this.videoTranscriptsSunset = videoTranscripts.sunset();
+    this.videoTranscriptsClientVisible = videoTranscripts.clientVisible();
   }
 
   public Flag notificationSearch() {
@@ -75,8 +93,17 @@ public final class FeatureFlags implements FeatureFlagSource {
     return new Flag(opsApiEnabled, opsApiOwner, opsApiSunset, opsApiClientVisible);
   }
 
+  public Flag videoTranscripts() {
+    return new Flag(
+        videoTranscriptsEnabled,
+        videoTranscriptsOwner,
+        videoTranscriptsSunset,
+        videoTranscriptsClientVisible);
+  }
+
   public static final String NOTIFICATION_SEARCH = "notificationSearch";
   public static final String OPS_API = "opsApi";
+  public static final String VIDEO_TRANSCRIPTS = VideoFeatureFlags.TRANSCRIPTS;
 
   /**
    * enabled: current state; the default must be the safe value owner: team or person who removes
@@ -98,6 +125,7 @@ public final class FeatureFlags implements FeatureFlagSource {
     Map<String, Flag> flags = new LinkedHashMap<>();
     flags.put(NOTIFICATION_SEARCH, notificationSearch());
     flags.put(OPS_API, opsApi());
+    flags.put(VIDEO_TRANSCRIPTS, videoTranscripts());
     return flags;
   }
 

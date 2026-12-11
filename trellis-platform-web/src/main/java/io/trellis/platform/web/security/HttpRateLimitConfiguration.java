@@ -1,10 +1,13 @@
 package io.trellis.platform.web.security;
 
 import io.trellis.platform.aspect.ratelimit.*;
+import java.util.List;
 import lombok.Getter;
 import lombok.experimental.Accessors;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.*;
+import org.springframework.web.method.support.HandlerMethodArgumentResolver;
+import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 @Configuration(proxyBeanMethods = false)
 @Getter
@@ -48,6 +51,18 @@ public class HttpRateLimitConfiguration {
   @Bean
   RateLimitPolicy httpSessionPolicy() {
     return policy(SESSION, session);
+  }
+
+  @Bean
+  WebMvcConfigurer clientAddressArgumentResolverConfigurer() {
+    final ClientAddressArgumentResolver resolver =
+        new ClientAddressArgumentResolver(new ClientAddressResolver(trustedProxies));
+    return new WebMvcConfigurer() {
+      @Override
+      public void addArgumentResolvers(final List<HandlerMethodArgumentResolver> resolvers) {
+        resolvers.add(resolver);
+      }
+    };
   }
 
   private RateLimitPolicy policy(String id, String quota) {

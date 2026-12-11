@@ -1,6 +1,6 @@
 """``TrellisApi``: every generated resource, bound to one transport."""
 
-from trellis_contracts.api.resources import GeneratedResources
+from trellis_contracts.api.resource_registry import GeneratedResources
 from trellis_contracts.transport import HttpTransport
 
 

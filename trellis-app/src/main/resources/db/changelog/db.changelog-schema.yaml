@@ -22,6 +22,10 @@ databaseChangeLog:
   - include:
       file: db/changelog/learning-content/002-course-roles.sql
   - include:
+      file: db/changelog/learning-content/003-video-transcript.sql
+  - include:
+      file: db/changelog/learning-content/004-video-transcript-roles.sql
+  - include:
       file: db/changelog/identity/001-native-identity.sql
   - include:
       file: db/changelog/identity/003-action-token-serialization.sql
@@ -29,3 +33,9 @@ databaseChangeLog:
       file: db/changelog/identity/004-identity-mail-job.sql
   - include:
       file: db/changelog/platform/security/003-security-event.sql
+  - include:
+      file: db/changelog/learning-content/005-video-transcript-translation.sql
+  - include:
+      file: db/changelog/learning-content/006-video-practice-answer.sql
+  - include:
+      file: db/changelog/learning-content/007-video-translation-request.sql

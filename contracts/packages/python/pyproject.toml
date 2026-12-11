@@ -13,8 +13,7 @@ readme = "README.md"
 requires-python = ">=3.12"
 license = "Apache-2.0"
 dependencies = [
-    # The email extra: the generated API models use EmailStr (OpenAPI format "email"), which fails
-    # at import time without email-validator.
+    # [email]: the API models use EmailStr, which needs email-validator at import time.
     "pydantic[email]>=2.9,<3",
 ]
 

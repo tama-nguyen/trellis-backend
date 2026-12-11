@@ -6,11 +6,23 @@ from typing import Final
 
 from pydantic import BaseModel
 
-from trellis_contracts.events import notification_published_v1
+from trellis_contracts.events import (
+    notification_published_v1,
+    video_transcript_requested_v1,
+    video_transcript_translation_requested_v1,
+)
 
 PAYLOAD_MODELS: Final[dict[tuple[str, int], type[BaseModel]]] = {
     (
         notification_published_v1.EVENT_TYPE,
         notification_published_v1.EVENT_VERSION,
     ): notification_published_v1.NotificationPublishedV1,
+    (
+        video_transcript_requested_v1.EVENT_TYPE,
+        video_transcript_requested_v1.EVENT_VERSION,
+    ): video_transcript_requested_v1.VideoTranscriptRequestedV1,
+    (
+        video_transcript_translation_requested_v1.EVENT_TYPE,
+        video_transcript_translation_requested_v1.EVENT_VERSION,
+    ): video_transcript_translation_requested_v1.VideoTranscriptTranslationRequestedV1,
 }
