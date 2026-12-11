@@ -34,7 +34,8 @@ Only the release workflow below publishes, and only the contract packages.
 
 Tools are installed from `mise.toml`; workflow YAML does not duplicate their versions.
 Actions are pinned to full commit SHAs, with weekly Dependabot updates. Workflow tokens have only
-`contents: read`; checkout credentials are not persisted. PR code runs through `pull_request`, not
+`contents: read`, except the `publish` job of the contract release workflow, which declares its own
+write permissions inside the protected `contracts-release` environment; checkout credentials are not persisted. PR code runs through `pull_request`, not
 `pull_request_target`. Gradle uses the basic GitHub cache provider, with writes restricted to the
 default branch. Configuration-cache entries are not shared without an encryption key. No Build Scan
 publication is enabled. Superseded PR runs are cancelled and every default-branch run can finish.
