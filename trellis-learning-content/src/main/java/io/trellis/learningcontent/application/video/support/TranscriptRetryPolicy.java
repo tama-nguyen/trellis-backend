@@ -21,4 +21,14 @@ public class TranscriptRetryPolicy {
   public boolean isDue(final VideoTranscript transcript, final Instant now) {
     return transcript.canRetry(now, retryDelay) || transcript.isStalePending(now, pendingTimeout);
   }
+
+  /**
+   * Like {@link #isDue}, and also at once for a transcript YouTube blocked when this requester asks
+   * for the hosted caption service: that is another route to the captions, so the block of the
+   * earlier attempt says nothing about it.
+   */
+  public boolean isDue(
+      final VideoTranscript transcript, final Instant now, final boolean preferHostedCaptions) {
+    return isDue(transcript, now) || (preferHostedCaptions && transcript.isUpstreamBlocked());
+  }
 }

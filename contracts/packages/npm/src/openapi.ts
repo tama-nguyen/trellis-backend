@@ -712,6 +712,7 @@ export interface components {
         };
         RequestTranscriptRequest: {
             language: string;
+            preferHostedCaptions?: boolean;
             translateTo?: string;
             videoId: string;
         };

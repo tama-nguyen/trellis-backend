@@ -125,6 +125,12 @@ public record VideoTranscript(
         && !completedAt.plus(delay).isAfter(now);
   }
 
+  /** True when the last attempt failed because YouTube refused the worker's address. */
+  public boolean isUpstreamBlocked() {
+    return status == TranscriptStatus.FAILED
+        && failureCode == TranscriptFailureCode.UPSTREAM_BLOCKED;
+  }
+
   /**
    * True for a pending transcript whose request is older than {@code timeout}: its event was lost
    * or dead-lettered without a result, so the next request should queue a fresh attempt.

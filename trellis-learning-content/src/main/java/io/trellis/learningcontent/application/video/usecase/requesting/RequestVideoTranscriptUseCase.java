@@ -56,18 +56,18 @@ public class RequestVideoTranscriptUseCase {
         transcriptRepository.createIfAbsent(
             VideoTranscript.draft(videoId, language, translateTo, now));
     if (created.isPresent()) {
-      requestWork(ctx, created.get());
+      requestWork(ctx, created.get(), command.preferHostedCaptions());
       return TranscriptViews.view(created.get());
     }
 
     final VideoTranscript existing = findExisting(videoId, language, translateTo);
-    if (!retryPolicy.isDue(existing, now)) {
+    if (!retryPolicy.isDue(existing, now, command.preferHostedCaptions())) {
       return TranscriptViews.view(existing);
     }
 
     final VideoTranscript retried = existing.retry(now);
     if (transcriptRepository.updateIfVersionMatches(retried)) {
-      requestWork(ctx, retried);
+      requestWork(ctx, retried, command.preferHostedCaptions());
       return TranscriptViews.view(retried);
     }
     // Another request queued the retry first; its event is the one the worker will answer.
@@ -82,13 +82,17 @@ public class RequestVideoTranscriptUseCase {
             () -> new IllegalStateException("Transcript vanished after its key conflicted"));
   }
 
-  private void requestWork(final RequestContext ctx, final VideoTranscript transcript) {
+  private void requestWork(
+      final RequestContext ctx,
+      final VideoTranscript transcript,
+      final boolean preferHostedCaptions) {
     final VideoTranscriptRequestedV1 event =
         new VideoTranscriptRequestedV1(
             String.valueOf(transcript.id()),
             transcript.videoId().value(),
             transcript.language().value(),
             transcript.translateTo() == null ? null : transcript.translateTo().value(),
+            preferHostedCaptions,
             transcript.requestedAt());
     outboxWriter.append(
         ctx,

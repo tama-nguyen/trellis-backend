@@ -742,6 +742,9 @@
           "language": {
             "type": "string"
           },
+          "preferHostedCaptions": {
+            "type": "boolean"
+          },
           "translateTo": {
             "type": "string"
           },
