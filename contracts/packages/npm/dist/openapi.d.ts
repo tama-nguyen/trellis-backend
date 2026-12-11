@@ -367,6 +367,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/video-practice/answers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["recordAnswer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/video-transcripts": {
         parameters: {
             query?: never;
@@ -408,6 +424,70 @@ export interface paths {
         };
         get?: never;
         put: operations["recordResult"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/video-transcripts/{id}/translation-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["requestTranslation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/video-transcripts/{id}/translation-requests/{language}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getTranslationRequest"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/video-transcripts/{id}/translation-requests/{language}/result": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["recordTranslationResult"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/video-transcripts/{id}/translations/{language}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getTranslation"];
+        put: operations["saveTranslation"];
         post?: never;
         delete?: never;
         options?: never;
@@ -553,6 +633,11 @@ export interface components {
             /** Format: int64 */
             version: number;
         };
+        PracticeAnswerView: {
+            /** Format: date-time */
+            answeredAt: string;
+            id: string;
+        };
         /** @description RFC 7807 problem details plus Trellis extensions */
         Problem: {
             code: string;
@@ -571,6 +656,27 @@ export interface components {
             processed?: number;
             readModel?: string;
         };
+        RecordPracticeAnswerRequest: {
+            answers: string[];
+            /** Format: int32 */
+            correctCount: number;
+            /** @enum {string} */
+            kind: "FILL_BLANK" | "DICTATION" | "SHADOWING";
+            language: string;
+            learnerKey?: string;
+            /** Format: int32 */
+            score: number;
+            /** Format: int64 */
+            segmentEndMs: number;
+            /** Format: int64 */
+            segmentStartMs: number;
+            sentence: string;
+            /** Format: int32 */
+            totalCount: number;
+            transcriptId?: string;
+            userId?: string;
+            videoId: string;
+        };
         RecordTranscriptResultRequest: {
             /** @enum {string} */
             failureCode?: "NO_CAPTIONS" | "VIDEO_UNAVAILABLE" | "LOGIN_REQUIRED" | "LANGUAGE_UNAVAILABLE" | "UPSTREAM_BLOCKED" | "UPSTREAM_ERROR";
@@ -580,6 +686,13 @@ export interface components {
             track?: components["schemas"]["TrackRequest"];
             translation?: components["schemas"]["SegmentRequest"][];
             video?: components["schemas"]["VideoInfoRequest"];
+        };
+        RecordTranslationResultRequest: {
+            /** @enum {string} */
+            failureCode?: "NOT_CONFIGURED" | "OUTPUT_INVALID" | "UPSTREAM_ERROR";
+            /** @enum {string} */
+            outcome: "READY" | "FAILED";
+            segments?: components["schemas"]["SegmentRequest"][];
         };
         RefreshRequest: {
             refreshToken: string;
@@ -597,8 +710,12 @@ export interface components {
         };
         RequestTranscriptRequest: {
             language: string;
+            preferHostedCaptions?: boolean;
             translateTo?: string;
             videoId: string;
+        };
+        RequestTranslationRequest: {
+            targetLanguage: string;
         };
         ResetPasswordRequest: {
             code: string;
@@ -636,6 +753,11 @@ export interface components {
             /** @enum {string} */
             subjectType: "USER" | "SERVICE";
         };
+        SaveTranslationRequest: {
+            /** @enum {string} */
+            engine: "BROWSER_ON_DEVICE" | "SERVER_MACHINE";
+            segments: components["schemas"]["SegmentRequest"][];
+        };
         Segment: {
             /** Format: int64 */
             endMs: number;
@@ -661,6 +783,7 @@ export interface components {
             sourceLanguage: string;
         };
         TranscriptView: {
+            availableTranslations: string[];
             /** Format: date-time */
             completedAt?: string;
             /** @enum {string} */
@@ -677,6 +800,23 @@ export interface components {
             translation: components["schemas"]["Segment"][];
             video?: components["schemas"]["VideoInfo"];
             videoId: string;
+        };
+        TranslationRequestView: {
+            /** @enum {string} */
+            failureCode?: "NOT_CONFIGURED" | "OUTPUT_INVALID" | "UPSTREAM_ERROR";
+            /** @enum {string} */
+            status: "PENDING" | "READY" | "FAILED";
+            targetLanguage: string;
+            transcriptId: string;
+        };
+        TranslationView: {
+            /** Format: date-time */
+            createdAt: string;
+            /** @enum {string} */
+            engine: "BROWSER_ON_DEVICE" | "SERVER_MACHINE";
+            segments: components["schemas"]["Segment"][];
+            targetLanguage: string;
+            transcriptId: string;
         };
         VideoInfo: {
             channelName?: string;
@@ -1606,6 +1746,39 @@ export interface operations {
             };
         };
     };
+    recordAnswer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordPracticeAnswerRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PracticeAnswerView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     requestTranscript: {
         parameters: {
             query?: never;
@@ -1692,6 +1865,177 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["TranscriptView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    requestTranslation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequestTranslationRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TranslationRequestView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getTranslationRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                language: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TranslationRequestView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    recordTranslationResult: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                language: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordTranslationResultRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TranslationRequestView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getTranslation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                language: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TranslationView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    saveTranslation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                language: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveTranslationRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TranslationView"];
                 };
             };
             /** @description Error (RFC 7807 problem details) */
