@@ -9,6 +9,9 @@ public enum VideoErrorCode implements ErrorCode {
   VIDEO_TRANSCRIPT_NOT_FOUND(ErrorCategory.NOT_FOUND, "Video transcript not found"),
   /** No stored translation of the transcript into the asked language. */
   VIDEO_TRANSLATION_NOT_FOUND(ErrorCategory.NOT_FOUND, "Video transcript translation not found"),
+  /** No server translation was requested for the transcript and language. */
+  VIDEO_TRANSLATION_REQUEST_NOT_FOUND(
+      ErrorCategory.NOT_FOUND, "Video transcript translation request not found"),
   /** Translations are only accepted for a ready transcript. */
   VIDEO_TRANSCRIPT_NOT_READY(ErrorCategory.CONFLICT, "Video transcript is not ready"),
   /** The requested change is not allowed from the current status. */

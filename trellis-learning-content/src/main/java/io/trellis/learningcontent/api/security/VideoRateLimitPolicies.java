@@ -9,6 +9,9 @@ public final class VideoRateLimitPolicies {
   /** Anonymous translation uploads, per client address. */
   public static final String TRANSLATE = "video-transcript-translation";
 
+  /** Anonymous server translation requests, per client address. */
+  public static final String TRANSLATION_REQUEST = "video-transcript-translation-request";
+
   /** Anonymous practice answers, per client address. */
   public static final String PRACTICE_ANSWER = "video-practice-answer";
 }

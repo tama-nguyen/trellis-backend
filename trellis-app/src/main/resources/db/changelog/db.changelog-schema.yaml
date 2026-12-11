@@ -39,3 +39,5 @@ databaseChangeLog:
       file: db/changelog/learning-content/005-video-transcript-translation.sql
   - include:
       file: db/changelog/learning-content/006-video-practice-answer.sql
+  - include:
+      file: db/changelog/learning-content/007-video-translation-request.sql

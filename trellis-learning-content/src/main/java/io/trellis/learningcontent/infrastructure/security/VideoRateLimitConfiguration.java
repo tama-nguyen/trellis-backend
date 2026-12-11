@@ -17,6 +17,9 @@ public class VideoRateLimitConfiguration {
   @Value("${trellis.rate-limit.policies.video-transcript-translation:20/PT1M}")
   private String translate;
 
+  @Value("${trellis.rate-limit.policies.video-transcript-translation-request:10/PT1M}")
+  private String translationRequest;
+
   @Value("${trellis.rate-limit.policies.video-practice-answer:60/PT1M}")
   private String practiceAnswer;
 
@@ -30,6 +33,12 @@ public class VideoRateLimitConfiguration {
   RateLimitPolicy videoTranscriptTranslationPolicy() {
     return RateLimitPolicies.parse(
         VideoRateLimitPolicies.TRANSLATE, SUBJECT_IP, value -> value, translate);
+  }
+
+  @Bean
+  RateLimitPolicy videoTranscriptTranslationRequestPolicy() {
+    return RateLimitPolicies.parse(
+        VideoRateLimitPolicies.TRANSLATION_REQUEST, SUBJECT_IP, value -> value, translationRequest);
   }
 
   @Bean

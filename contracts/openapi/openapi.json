@@ -657,6 +657,35 @@
         ],
         "type": "object"
       },
+      "RecordTranslationResultRequest": {
+        "properties": {
+          "failureCode": {
+            "enum": [
+              "NOT_CONFIGURED",
+              "OUTPUT_INVALID",
+              "UPSTREAM_ERROR"
+            ],
+            "type": "string"
+          },
+          "outcome": {
+            "enum": [
+              "READY",
+              "FAILED"
+            ],
+            "type": "string"
+          },
+          "segments": {
+            "items": {
+              "$ref": "#/components/schemas/SegmentRequest"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "outcome"
+        ],
+        "type": "object"
+      },
       "RefreshRequest": {
         "properties": {
           "refreshToken": {
@@ -723,6 +752,17 @@
         "required": [
           "language",
           "videoId"
+        ],
+        "type": "object"
+      },
+      "RequestTranslationRequest": {
+        "properties": {
+          "targetLanguage": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "targetLanguage"
         ],
         "type": "object"
       },
@@ -865,7 +905,8 @@
         "properties": {
           "engine": {
             "enum": [
-              "BROWSER_ON_DEVICE"
+              "BROWSER_ON_DEVICE",
+              "SERVER_MACHINE"
             ],
             "type": "string"
           },
@@ -1040,6 +1081,38 @@
         ],
         "type": "object"
       },
+      "TranslationRequestView": {
+        "properties": {
+          "failureCode": {
+            "enum": [
+              "NOT_CONFIGURED",
+              "OUTPUT_INVALID",
+              "UPSTREAM_ERROR"
+            ],
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "PENDING",
+              "READY",
+              "FAILED"
+            ],
+            "type": "string"
+          },
+          "targetLanguage": {
+            "type": "string"
+          },
+          "transcriptId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "targetLanguage",
+          "transcriptId"
+        ],
+        "type": "object"
+      },
       "TranslationView": {
         "properties": {
           "createdAt": {
@@ -1048,7 +1121,8 @@
           },
           "engine": {
             "enum": [
-              "BROWSER_ON_DEVICE"
+              "BROWSER_ON_DEVICE",
+              "SERVER_MACHINE"
             ],
             "type": "string"
           },
@@ -2554,6 +2628,162 @@
               "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/TranscriptView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "video-transcript"
+        ]
+      }
+    },
+    "/api/video-transcripts/{id}/translation-requests": {
+      "post": {
+        "operationId": "requestTranslation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestTranslationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TranslationRequestView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "video-transcript"
+        ]
+      }
+    },
+    "/api/video-transcripts/{id}/translation-requests/{language}": {
+      "get": {
+        "operationId": "getTranslationRequest",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "language",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TranslationRequestView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "video-transcript"
+        ]
+      }
+    },
+    "/api/video-transcripts/{id}/translation-requests/{language}/result": {
+      "put": {
+        "operationId": "recordTranslationResult",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "language",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordTranslationResultRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TranslationRequestView"
                 }
               }
             },

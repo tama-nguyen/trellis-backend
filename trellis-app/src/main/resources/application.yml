@@ -24,7 +24,7 @@ trellis:
   setup:
     enabled: false
     create-kafka-topics: ${TRELLIS_SETUP_KAFKA_TOPICS:false}
-    topics: notification.published,video.transcript.requested
+    topics: notification.published,video.transcript.requested,video.transcript.translation.requested
     create-s3-bucket: ${TRELLIS_SETUP_S3_BUCKET:false}
   features:
     notification-search:

@@ -18,6 +18,13 @@ public final class VideoErrors {
         "No " + language + " translation of video transcript " + id);
   }
 
+  public static NotFoundException translationRequestNotFound(
+      final String id, final String language) {
+    return new NotFoundException(
+        VideoErrorCode.VIDEO_TRANSLATION_REQUEST_NOT_FOUND,
+        "No " + language + " translation request for video transcript " + id);
+  }
+
   public static ConflictException transcriptNotReady(final String id) {
     return new ConflictException(
         VideoErrorCode.VIDEO_TRANSCRIPT_NOT_READY, "Video transcript " + id + " is not ready");

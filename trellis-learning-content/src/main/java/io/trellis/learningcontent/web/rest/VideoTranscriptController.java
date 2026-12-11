@@ -5,14 +5,20 @@ import io.trellis.common.context.RequestContext;
 import io.trellis.learningcontent.api.dto.TranscriptStatus;
 import io.trellis.learningcontent.api.security.VideoRateLimitPolicies;
 import io.trellis.learningcontent.application.video.usecase.reading.GetTranscriptTranslationUseCase;
+import io.trellis.learningcontent.application.video.usecase.reading.GetTranslationRequestUseCase;
 import io.trellis.learningcontent.application.video.usecase.reading.GetVideoTranscriptUseCase;
+import io.trellis.learningcontent.application.video.usecase.recording.RecordTranslationResultUseCase;
 import io.trellis.learningcontent.application.video.usecase.recording.RecordVideoTranscriptResultUseCase;
 import io.trellis.learningcontent.application.video.usecase.requesting.RequestVideoTranscriptUseCase;
+import io.trellis.learningcontent.application.video.usecase.translating.RequestServerTranslationUseCase;
 import io.trellis.learningcontent.application.video.usecase.translating.SaveTranscriptTranslationUseCase;
 import io.trellis.learningcontent.application.video.view.TranscriptView;
+import io.trellis.learningcontent.application.video.view.TranslationRequestView;
 import io.trellis.learningcontent.application.video.view.TranslationView;
 import io.trellis.learningcontent.web.rest.dto.recording.RecordTranscriptResultRequest;
+import io.trellis.learningcontent.web.rest.dto.recording.RecordTranslationResultRequest;
 import io.trellis.learningcontent.web.rest.dto.requesting.RequestTranscriptRequest;
+import io.trellis.learningcontent.web.rest.dto.translating.RequestTranslationRequest;
 import io.trellis.learningcontent.web.rest.dto.translating.SaveTranslationRequest;
 import io.trellis.platform.web.security.ClientAddress;
 import io.trellis.platform.web.security.PublicEndpoint;
@@ -45,24 +51,36 @@ class VideoTranscriptController {
   static final String BY_ID = "/{id}";
   static final String RESULT = BY_ID + "/result";
   static final String TRANSLATION = BY_ID + "/translations/{language}";
+  static final String TRANSLATION_REQUESTS = BY_ID + "/translation-requests";
+  static final String TRANSLATION_REQUEST = TRANSLATION_REQUESTS + "/{language}";
+  static final String TRANSLATION_RESULT = TRANSLATION_REQUEST + "/result";
 
   private final RequestVideoTranscriptUseCase requestTranscript;
   private final GetVideoTranscriptUseCase getTranscript;
   private final RecordVideoTranscriptResultUseCase recordResult;
   private final SaveTranscriptTranslationUseCase saveTranslation;
   private final GetTranscriptTranslationUseCase getTranslation;
+  private final RequestServerTranslationUseCase requestTranslation;
+  private final GetTranslationRequestUseCase getTranslationRequest;
+  private final RecordTranslationResultUseCase recordTranslationResult;
 
   VideoTranscriptController(
       final RequestVideoTranscriptUseCase requestTranscript,
       final GetVideoTranscriptUseCase getTranscript,
       final RecordVideoTranscriptResultUseCase recordResult,
       final SaveTranscriptTranslationUseCase saveTranslation,
-      final GetTranscriptTranslationUseCase getTranslation) {
+      final GetTranscriptTranslationUseCase getTranslation,
+      final RequestServerTranslationUseCase requestTranslation,
+      final GetTranslationRequestUseCase getTranslationRequest,
+      final RecordTranslationResultUseCase recordTranslationResult) {
     this.requestTranscript = requestTranscript;
     this.getTranscript = getTranscript;
     this.recordResult = recordResult;
     this.saveTranslation = saveTranslation;
     this.getTranslation = getTranslation;
+    this.requestTranslation = requestTranslation;
+    this.getTranslationRequest = getTranslationRequest;
+    this.recordTranslationResult = recordTranslationResult;
   }
 
   /** 200 with the transcript when it is settled, 202 while the worker has not answered yet. */
@@ -116,5 +134,43 @@ class VideoTranscriptController {
       @PathVariable final String id,
       @PathVariable final String language) {
     return getTranslation.execute(ctx, id, language);
+  }
+
+  /**
+   * Asks the server to translate a ready transcript, for browsers without an on-device translator.
+   * 200 when the translation is stored, 202 while the worker translates. Public for the same
+   * reason, and with the same removal condition, as the transcript request.
+   */
+  @PublicEndpoint
+  @PostMapping(TRANSLATION_REQUESTS)
+  @RateLimited(policy = VideoRateLimitPolicies.TRANSLATION_REQUEST, key = "#address.value()")
+  public ResponseEntity<TranslationRequestView> requestTranslation(
+      final RequestContext ctx,
+      final ClientAddress address,
+      @PathVariable final String id,
+      @Valid @RequestBody final RequestTranslationRequest request) {
+    final TranslationRequestView view = requestTranslation.execute(ctx, id, request.toCommand());
+    final HttpStatus status =
+        view.status() == TranscriptStatus.PENDING ? HttpStatus.ACCEPTED : HttpStatus.OK;
+    return ResponseEntity.status(status).body(view);
+  }
+
+  @PublicEndpoint
+  @GetMapping(TRANSLATION_REQUEST)
+  TranslationRequestView getTranslationRequest(
+      final RequestContext ctx,
+      @PathVariable final String id,
+      @PathVariable final String language) {
+    return getTranslationRequest.execute(ctx, id, language);
+  }
+
+  /** The worker's answer; needs {@code video-transcript:record}, never public. */
+  @PutMapping(TRANSLATION_RESULT)
+  TranslationRequestView recordTranslationResult(
+      final RequestContext ctx,
+      @PathVariable final String id,
+      @PathVariable final String language,
+      @Valid @RequestBody final RecordTranslationResultRequest request) {
+    return recordTranslationResult.execute(ctx, id, language, request.toCommand());
   }
 }

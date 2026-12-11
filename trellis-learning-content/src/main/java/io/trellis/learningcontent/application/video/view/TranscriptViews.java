@@ -1,6 +1,7 @@
 package io.trellis.learningcontent.application.video.view;
 
 import io.trellis.learningcontent.domain.video.model.TranscriptTranslation;
+import io.trellis.learningcontent.domain.video.model.TranslationRequest;
 import io.trellis.learningcontent.domain.video.model.VideoTranscript;
 import io.trellis.learningcontent.domain.video.value.TranscriptSegment;
 import java.util.List;
@@ -50,5 +51,13 @@ public final class TranscriptViews {
     return source.stream()
         .map(s -> new TranscriptView.Segment(s.startMs(), s.endMs(), s.text()))
         .toList();
+  }
+
+  public static TranslationRequestView view(final TranslationRequest request) {
+    return new TranslationRequestView(
+        String.valueOf(request.transcriptId()),
+        request.targetLanguage().value(),
+        request.status(),
+        request.failureCode());
   }
 }
