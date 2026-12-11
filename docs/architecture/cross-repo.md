@@ -96,9 +96,11 @@ Ví dụ: thêm `publishedBy` vào event `notification.published`.
 1. **backend** — sửa `contracts/events/notification.published/v1.schema.json` (thêm field là thay đổi tương
    thích), cho producer điền giá trị, chạy `./gradlew :trellis-app:exportApiContracts`, commit
    `contracts/`.
-2. **backend** — tag `contracts-vX.Y.Z`, CI publish hai package.
+2. **backend** — tag `contracts-vX.Y.Z`; sau khi owner duyệt environment `contracts-release`, workflow
+   `release-contracts.yml` publish `@trellis-lms/contracts` lên GitHub Packages và đính wheel
+   `trellis-contracts` vào GitHub Release (ADR 0008).
 3. **ai** — nâng pin `trellis-contracts`, model sinh lại có field mới, dùng nó trong worker.
-4. **web** — nâng pin `@trellis/contracts` nếu field đó hiện lên giao diện.
+4. **web** — nâng pin `@trellis-lms/contracts` nếu field đó hiện lên giao diện.
 
 Thứ tự này bắt buộc: consumer không bao giờ chạy trước producer. Nếu đảo lại, worker sẽ đòi một field
 mà backend chưa gửi.

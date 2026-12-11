@@ -54,7 +54,7 @@ Module mẫu còn được nhắc làm ví dụ trong Javadoc của `trellis-com
 | --- | --- |
 | `./gradlew spotlessApply` | format và sắp lại import |
 | `./gradlew :trellis-app:exportApiContracts` (cần Docker) | `contracts/openapi/openapi.json`, `contracts/graphql/schema.graphqls` |
-| `build-logic/scripts/contracts/generate.sh` (cần `uv`, `pnpm`) | `contracts/packages/python/src/`, `contracts/packages/npm/{src,schema.graphqls}` |
+| `build-logic/scripts/contracts/generate.sh` (cần `uv`, `pnpm`) | `contracts/packages/python/src/` (gồm bản sao `events/`, `examples/`, `testdata/` trong `trellis_contracts/contracts/`), `contracts/packages/npm/{src,schema.graphqls}` |
 | `pnpm build` trong `contracts/packages/npm` | `dist/` (có commit vào git) |
 | `./gradlew build` | compile, test, kiểm tra contract lệch |
 | `actionlint .github/workflows/ci.yml` | kiểm tra workflow CI |
@@ -73,12 +73,23 @@ JDK 21: `export JAVA_HOME=$(/usr/libexec/java_home -v 21)`.
 - Lệnh `cd web && pnpm codegen` và `cd workers && ...` nhắc ở vài tài liệu là của bố cục cũ; hai thư
   mục đó không còn trong repo này.
 
+### Tên package và owner GitHub (khi đổi tên cả sản phẩm)
+
+Package contract mang hai token, không phải một: token sản phẩm (`trellis`) và owner GitHub
+(`trellis-lms`). Script `init` cần cả hai. Chỗ chứa chúng: `contracts/packages/npm/package.json`
+(`name` `@trellis-lms/contracts`, `publishConfig`, `repository`, `homepage`),
+`contracts/packages/npm/.npmrc`, `contracts/packages/npm/README.md`, `contracts/packages/npm/src/index.ts`,
+`contracts/packages/python/pyproject.toml` (`trellis-contracts`, `[project.urls]`),
+`contracts/packages/python/README.md`, `.github/workflows/release-contracts.yml`,
+`docs/architecture/{contracts,delivery,cross-repo}.md`, ADR 0008. Sản phẩm sinh ra không bao giờ
+publish dưới owner của template; bản phát hành đầu tiên của nó bắt đầu từ `0.1.0` của chính nó.
+
 ## 4. trellis-web
 
 **Không có generator.** `src/shared/api/generated/` và `src/shared/graphql/generated/` được commit sẵn
 và repo backend cũng chưa có cấu hình sinh ra chúng, nên khi đổi tên phải thay thế cơ học cả hai thư
-mục (cả tên file) và nói rõ trong mô tả thay đổi. Cách này hết cần khi `@trellis/contracts` được publish
-(xem `scripts/check-contracts.mjs`).
+mục (cả tên file) và nói rõ trong mô tả thay đổi. Cách này hết cần khi web chuyển sang package
+`@trellis-lms/contracts` đã publish (xem `scripts/check-contracts.mjs`).
 
 Chỗ cần xem: `src/{entities,features}/<old>/`, `src/app/[locale]/(site)/<old>s/`, `src/mocks/`,
 `src/i18n/messages/{en,vi,zh}/`, `src/shared/`, `e2e/`, `scripts/budget.json` (khoá là đường dẫn route),

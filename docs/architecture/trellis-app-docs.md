@@ -291,10 +291,10 @@ Java controller / GraphQL schema trong business modules
         +--> contracts/graphql/schema.graphqls
         |
         v
-Build package artifacts; publication deferred (theo contracts.md)
+Build package artifacts; tag contracts-vX.Y.Z publishes them (ADR 0008, contracts.md)
         |
-        +--> @trellis/contracts (npm) --> trellis-web
-        +--> trellis-contracts (PyPI) --> trellis-ai
+        +--> @trellis-lms/contracts (npm) --> trellis-web
+        +--> trellis-contracts (wheel on GitHub Release) --> trellis-ai
 
 Domain event JSON Schema: contracts/events/*.schema.json
         |
