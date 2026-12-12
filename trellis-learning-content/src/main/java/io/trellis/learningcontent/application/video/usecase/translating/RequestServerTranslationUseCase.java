@@ -2,12 +2,14 @@ package io.trellis.learningcontent.application.video.usecase.translating;
 
 import io.micrometer.observation.annotation.Observed;
 import io.trellis.common.aop.RequiresFeature;
+import io.trellis.common.aop.RequiresPermission;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.validation.ValidationPipeline;
 import io.trellis.common.validation.Violations;
 import io.trellis.learningcontent.api.error.VideoErrors;
 import io.trellis.learningcontent.api.event.VideoTranscriptTranslationRequestedV1;
 import io.trellis.learningcontent.api.security.VideoFeatureFlags;
+import io.trellis.learningcontent.api.security.VideoPermissions;
 import io.trellis.learningcontent.application.video.port.TranscriptTranslationRepository;
 import io.trellis.learningcontent.application.video.port.TranslationRequestRepository;
 import io.trellis.learningcontent.application.video.support.TranslationRetryPolicy;
@@ -33,8 +35,8 @@ import org.springframework.transaction.annotation.Transactional;
  * enough to retry, asks the worker through {@code video.transcript.translation.requested} in the
  * same transaction.
  *
- * <p>Callers are anonymous in this phase, like the transcript request: the feature flag and the
- * per-address rate limit are the gates, and each job translates a transcript once for everyone.
+ * <p>Requires a signed-in caller with {@code video-study:use} and the {@code videoTranscripts}
+ * release flag; each job translates a transcript once for everyone.
  */
 @Service
 @RequiredArgsConstructor
@@ -51,6 +53,7 @@ public class RequestServerTranslationUseCase {
   private final Clock clock;
 
   @RequiresFeature(flag = VideoFeatureFlags.TRANSCRIPTS)
+  @RequiresPermission(anyOf = VideoPermissions.STUDY)
   @Transactional
   @Observed(name = "video.transcript.translation.request")
   public TranslationRequestView execute(

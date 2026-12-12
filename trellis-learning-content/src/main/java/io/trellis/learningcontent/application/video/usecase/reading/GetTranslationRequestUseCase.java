@@ -2,8 +2,10 @@ package io.trellis.learningcontent.application.video.usecase.reading;
 
 import io.micrometer.observation.annotation.Observed;
 import io.trellis.common.aop.RequiresFeature;
+import io.trellis.common.aop.RequiresPermission;
 import io.trellis.common.context.RequestContext;
 import io.trellis.learningcontent.api.security.VideoFeatureFlags;
+import io.trellis.learningcontent.api.security.VideoPermissions;
 import io.trellis.learningcontent.application.video.port.TranscriptTranslationRepository;
 import io.trellis.learningcontent.application.video.support.TranslationRequestLoader;
 import io.trellis.learningcontent.application.video.support.VideoTranscriptLoader;
@@ -27,6 +29,7 @@ public class GetTranslationRequestUseCase {
   private final TranslationRequestLoader requestLoader;
 
   @RequiresFeature(flag = VideoFeatureFlags.TRANSCRIPTS)
+  @RequiresPermission(anyOf = VideoPermissions.STUDY)
   @Transactional(readOnly = true)
   @Observed(name = "video.transcript.translation.request.get")
   public TranslationRequestView execute(

@@ -12,6 +12,8 @@ import java.util.Objects;
  * transcript's timeline one to one, so the study screen can show the pair line by line.
  *
  * @param id null before it is saved
+ * @param contributedByLearnerId the learner whose browser translated it; null for a server
+ *     translation
  */
 public record TranscriptTranslation(
     Long id,
@@ -19,7 +21,8 @@ public record TranscriptTranslation(
     LanguageCode targetLanguage,
     TranslationEngine engine,
     List<TranscriptSegment> segments,
-    Instant createdAt) {
+    Instant createdAt,
+    Long contributedByLearnerId) {
 
   public TranscriptTranslation {
     Objects.requireNonNull(targetLanguage, "targetLanguage");

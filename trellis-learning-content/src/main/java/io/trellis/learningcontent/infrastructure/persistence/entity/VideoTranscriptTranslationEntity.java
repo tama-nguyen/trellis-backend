@@ -40,4 +40,7 @@ public class VideoTranscriptTranslationEntity {
 
   @Column(name = "created_at", nullable = false)
   private Instant createdAt;
+
+  @Column(name = "contributed_by_learner_id")
+  private Long contributedByLearnerId;
 }

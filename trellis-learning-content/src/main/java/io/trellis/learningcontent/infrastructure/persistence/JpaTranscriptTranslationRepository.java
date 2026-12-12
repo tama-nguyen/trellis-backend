@@ -41,7 +41,8 @@ class JpaTranscriptTranslationRepository implements TranscriptTranslationReposit
             translation.targetLanguage().value(),
             translation.engine().name(),
             json.writeValueAsString(translation.segments()),
-            translation.createdAt())
+            translation.createdAt(),
+            translation.contributedByLearnerId())
         .map(
             id ->
                 new TranscriptTranslation(
@@ -50,7 +51,8 @@ class JpaTranscriptTranslationRepository implements TranscriptTranslationReposit
                     translation.targetLanguage(),
                     translation.engine(),
                     translation.segments(),
-                    translation.createdAt()));
+                    translation.createdAt(),
+                    translation.contributedByLearnerId()));
   }
 
   private TranscriptTranslation toDomain(final VideoTranscriptTranslationEntity row) {
@@ -64,6 +66,7 @@ class JpaTranscriptTranslationRepository implements TranscriptTranslationReposit
         new LanguageCode(row.getTargetLanguage()),
         row.getEngine(),
         json.readValue(segments, SEGMENT_LIST),
-        row.getCreatedAt());
+        row.getCreatedAt(),
+        row.getContributedByLearnerId());
   }
 }
