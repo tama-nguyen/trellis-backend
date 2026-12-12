@@ -1,4 +1,20 @@
 export interface paths {
+    "/api/admin/settings/auth-methods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getAuthMethods"];
+        put: operations["updateAuthMethods"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/app-config": {
         parameters: {
             query?: never;
@@ -383,6 +399,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/video-study/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getMe"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/video-study/me/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["updateSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/video-transcripts": {
         parameters: {
             query?: never;
@@ -502,8 +550,19 @@ export interface components {
         ActionTokenRequest: {
             token: string;
         };
+        AdminAuthMethodSettingsView: {
+            authMethods: components["schemas"]["AuthMethodsView"];
+            googleConfigured: boolean;
+            history: components["schemas"]["AuthMethodSettingHistoryView"][];
+            /** Format: int64 */
+            revision: number;
+            /** Format: date-time */
+            updatedAt: string;
+            updatedBy: string;
+        };
         AppConfig: {
-            featureFlags?: {
+            authMethods: components["schemas"]["AuthMethods"];
+            featureFlags: {
                 [key: string]: boolean;
             };
         };
@@ -532,6 +591,24 @@ export interface components {
             email: string;
             id: string;
             permissions: string[];
+        };
+        AuthMethods: {
+            google: boolean;
+            password: boolean;
+        };
+        AuthMethodSettingHistoryView: {
+            /** Format: date-time */
+            changedAt: string;
+            changedBy: string;
+            google: boolean;
+            password: boolean;
+            reason: string;
+            /** Format: int64 */
+            revision: number;
+        };
+        AuthMethodsView: {
+            google: boolean;
+            password: boolean;
         };
         AuthTokens: {
             accessToken: string;
@@ -663,7 +740,6 @@ export interface components {
             /** @enum {string} */
             kind: "FILL_BLANK" | "DICTATION" | "SHADOWING";
             language: string;
-            learnerKey?: string;
             /** Format: int32 */
             score: number;
             /** Format: int64 */
@@ -674,7 +750,6 @@ export interface components {
             /** Format: int32 */
             totalCount: number;
             transcriptId?: string;
-            userId?: string;
             videoId: string;
         };
         RecordTranscriptResultRequest: {
@@ -818,6 +893,20 @@ export interface components {
             targetLanguage: string;
             transcriptId: string;
         };
+        UpdateAuthMethodSettingsRequest: {
+            /** Format: int64 */
+            expectedRevision: number;
+            google: boolean;
+            password: boolean;
+            reason: string;
+        };
+        UpdateVideoLearnerSettingsRequest: {
+            /** Format: int32 */
+            dailyNewLimit: number;
+            /** Format: int32 */
+            dailyReviewLimit: number;
+            timeZone: string;
+        };
         VideoInfo: {
             channelName?: string;
             title?: string;
@@ -825,6 +914,14 @@ export interface components {
         VideoInfoRequest: {
             channelName?: string;
             title?: string;
+        };
+        VideoLearnerView: {
+            /** Format: int32 */
+            dailyNewLimit: number;
+            /** Format: int32 */
+            dailyReviewLimit: number;
+            learnerId: string;
+            timeZone: string;
         };
         Violation: {
             code: string;
@@ -840,6 +937,68 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    getAuthMethods: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminAuthMethodSettingsView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    updateAuthMethods: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateAuthMethodSettingsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminAuthMethodSettingsView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     appConfig: {
         parameters: {
             query?: never;
@@ -1766,6 +1925,68 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PracticeAnswerView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getMe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VideoLearnerView"];
+                };
+            };
+            /** @description Error (RFC 7807 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    updateSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateVideoLearnerSettingsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VideoLearnerView"];
                 };
             };
             /** @description Error (RFC 7807 problem details) */
