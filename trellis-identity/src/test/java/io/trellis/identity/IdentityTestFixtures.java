@@ -20,7 +20,9 @@ public final class IdentityTestFixtures {
           12,
           "learner",
           URI.create("http://localhost/verify-email"),
-          "no-reply@example.test");
+          "no-reply@example.test",
+          false,
+          java.util.List.of());
 
   private IdentityTestFixtures() {}
 
