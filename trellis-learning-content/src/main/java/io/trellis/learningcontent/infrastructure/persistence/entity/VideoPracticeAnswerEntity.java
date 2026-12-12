@@ -8,7 +8,7 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
-import java.util.UUID;
+import java.time.LocalDate;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -29,11 +29,8 @@ public class VideoPracticeAnswerEntity {
   @Column(name = "id", nullable = false)
   private Long id;
 
-  @Column(name = "user_id")
-  private Long userId;
-
-  @Column(name = "learner_key")
-  private UUID learnerKey;
+  @Column(name = "learner_id", nullable = false)
+  private long learnerId;
 
   @Column(name = "youtube_video_id", nullable = false, length = 11)
   private String youtubeVideoId;
@@ -68,4 +65,7 @@ public class VideoPracticeAnswerEntity {
 
   @Column(name = "answered_at", nullable = false)
   private Instant answeredAt;
+
+  @Column(name = "study_date", nullable = false)
+  private LocalDate studyDate;
 }

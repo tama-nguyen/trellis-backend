@@ -2,7 +2,7 @@ package io.trellis.learningcontent.infrastructure.persistence;
 
 import io.trellis.learningcontent.infrastructure.persistence.entity.VideoPracticeAnswerEntity;
 import java.time.Instant;
-import java.util.UUID;
+import java.time.LocalDate;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -16,18 +16,17 @@ public interface VideoPracticeAnswerJpaRepository
       value =
           """
           INSERT INTO video_practice_answer
-                 (user_id, learner_key, youtube_video_id, transcript_id, language, exercise_kind,
+                 (learner_id, youtube_video_id, transcript_id, language, exercise_kind,
                   segment_start_ms, segment_end_ms, sentence, answers, correct_count, total_count,
-                  score, answered_at)
-          VALUES (:userId, :learnerKey, :videoId, :transcriptId, :language, :kind,
+                  score, answered_at, study_date)
+          VALUES (:learnerId, :videoId, :transcriptId, :language, :kind,
                   :startMs, :endMs, :sentence, CAST(:answers AS jsonb), :correctCount, :totalCount,
-                  :score, :answeredAt)
+                  :score, :answeredAt, :studyDate)
           RETURNING id
           """,
       nativeQuery = true)
   Long append(
-      @Param("userId") Long userId,
-      @Param("learnerKey") UUID learnerKey,
+      @Param("learnerId") long learnerId,
       @Param("videoId") String videoId,
       @Param("transcriptId") Long transcriptId,
       @Param("language") String language,
@@ -39,5 +38,6 @@ public interface VideoPracticeAnswerJpaRepository
       @Param("correctCount") int correctCount,
       @Param("totalCount") int totalCount,
       @Param("score") int score,
-      @Param("answeredAt") Instant answeredAt);
+      @Param("answeredAt") Instant answeredAt,
+      @Param("studyDate") LocalDate studyDate);
 }
