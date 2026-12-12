@@ -6,7 +6,9 @@ import io.trellis.common.aop.SecurityAudited;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.security.SecurityAction;
 import io.trellis.identity.IdentityProperties;
+import io.trellis.identity.api.error.IdentityErrors;
 import io.trellis.identity.api.security.IdentityAuditActions;
+import io.trellis.identity.application.port.AuthMethodSettingsRepository;
 import io.trellis.identity.application.port.UserMailSender;
 import io.trellis.identity.application.port.UserRepository;
 import io.trellis.identity.application.support.PasswordResetCodes;
@@ -33,6 +35,7 @@ public class ForgotPasswordUseCase {
   private final UserMailSender userMailSender;
   private final PasswordResetCodes passwordResetCodes;
   private final IdentityProperties identityProperties;
+  private final AuthMethodSettingsRepository authMethodSettings;
 
   @SecurityAudited(SecurityAction.FORGOT_PASSWORD)
   @Audited(
@@ -41,6 +44,9 @@ public class ForgotPasswordUseCase {
   @Transactional
   @Observed(name = "identity.request-password-reset")
   public void execute(final RequestContext ctx, final String email) {
+    if (!authMethodSettings.currentMethods().password()) {
+      throw IdentityErrors.authMethodDisabled();
+    }
     final EmailAddress emailAddress = EmailAddress.of(email);
     final Optional<User> registeredUser = userRepository.userByEmail(emailAddress);
 

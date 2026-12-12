@@ -4,6 +4,7 @@ import static io.trellis.identity.IdentityTestFixtures.NOW;
 import static io.trellis.identity.IdentityTestFixtures.PROPERTIES;
 import static io.trellis.identity.IdentityTestFixtures.anonymousContext;
 import static io.trellis.identity.IdentityTestFixtures.user;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.doThrow;
@@ -11,6 +12,10 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import io.trellis.common.error.TrellisException;
+import io.trellis.identity.api.dto.AuthMethods;
+import io.trellis.identity.api.error.IdentityErrorCode;
+import io.trellis.identity.application.port.AuthMethodSettingsRepository;
 import io.trellis.identity.application.port.UserMailSender;
 import io.trellis.identity.application.port.UserRepository;
 import io.trellis.identity.application.support.PasswordResetCodes;
@@ -33,12 +38,32 @@ class ForgotPasswordUseCaseTest {
 
   @Mock private PasswordResetCodes passwordResetCodes;
 
+  @Mock private AuthMethodSettingsRepository authMethodSettings;
+
   private ForgotPasswordUseCase forgotPasswordUseCase;
 
   @BeforeEach
   void setUp() {
+    when(authMethodSettings.currentMethods()).thenReturn(AuthMethods.DEFAULT);
     forgotPasswordUseCase =
-        new ForgotPasswordUseCase(userRepository, userMailSender, passwordResetCodes, PROPERTIES);
+        new ForgotPasswordUseCase(
+            userRepository, userMailSender, passwordResetCodes, PROPERTIES, authMethodSettings);
+  }
+
+  @Test
+  void rejectsForgotPasswordWhenPasswordMethodDisabled() {
+    // Given
+    when(authMethodSettings.currentMethods()).thenReturn(new AuthMethods(false, true));
+
+    // When
+    val failure =
+        assertThrows(
+            TrellisException.class,
+            () -> forgotPasswordUseCase.execute(anonymousContext(), "learner@example.test"));
+
+    // Then
+    assertEquals(IdentityErrorCode.AUTH_METHOD_DISABLED, failure.errorCode());
+    verifyNoInteractions(userRepository, passwordResetCodes, userMailSender);
   }
 
   @Test

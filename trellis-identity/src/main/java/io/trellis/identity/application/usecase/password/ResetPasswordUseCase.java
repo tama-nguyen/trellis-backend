@@ -5,7 +5,9 @@ import io.trellis.common.aop.Audited;
 import io.trellis.common.aop.SecurityAudited;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.security.SecurityAction;
+import io.trellis.identity.api.error.IdentityErrors;
 import io.trellis.identity.api.security.IdentityAuditActions;
+import io.trellis.identity.application.port.AuthMethodSettingsRepository;
 import io.trellis.identity.application.port.PasswordHasher;
 import io.trellis.identity.application.port.UserRepository;
 import io.trellis.identity.application.support.PasswordResetCodes;
@@ -25,6 +27,7 @@ public class ResetPasswordUseCase {
   private final UserRepository userRepository;
   private final PasswordHasher passwordHasher;
   private final PasswordResetCodes passwordResetCodes;
+  private final AuthMethodSettingsRepository authMethodSettings;
 
   @SecurityAudited(SecurityAction.RESET_PASSWORD)
   @Audited(
@@ -35,6 +38,9 @@ public class ResetPasswordUseCase {
   @Observed(name = "identity.reset-password")
   public Long execute(
       final RequestContext ctx, final String email, final String code, final String newPassword) {
+    if (!authMethodSettings.currentMethods().password()) {
+      throw IdentityErrors.authMethodDisabled();
+    }
     final Instant requestTime = ctx.requestTime();
     final UserActionToken passwordResetAction =
         passwordResetCodes.lockActive(email, code, requestTime);
