@@ -11,14 +11,10 @@ trellis:
       identity-reset: 5/PT15M
       notification-create: 30/PT1M
       learningcontent-create: 30/PT1M
-      # Anonymous endpoint, keyed by client address; remove with the login phase of TL-7.
+      # Video study limits are per signed-in actor (TL-7).
       video-transcript-request: 10/PT1M
-      # Anonymous translation uploads, keyed by client address; remove with the login phase of TL-7.
       video-transcript-translation: 20/PT1M
-      # Anonymous server translation requests (one job per transcript and language); remove with the
-      # login phase of TL-7.
       video-transcript-translation-request: 10/PT1M
-      # Anonymous practice answers, keyed by client address; remove with the login phase of TL-7.
       video-practice-answer: 60/PT1M
     http:
       trusted-proxies: ${TRELLIS_RATE_LIMIT_TRUSTED_PROXIES:}

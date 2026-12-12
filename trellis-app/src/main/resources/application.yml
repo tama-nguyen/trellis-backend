@@ -37,8 +37,8 @@ trellis:
       enabled: ${TRELLIS_FEATURE_OPS_API:true}
       owner: platform
       sunset: 2027-12-31
-    # Public transcript endpoints exist only until the login phase of TL-7 (docs/tasks/TL-7), so the
-    # flag is off by default and every environment but local development opts in explicitly.
+    # Release flag for the signed-in video study and transcript endpoints (docs/tasks/TL-7): off by
+    # default until general availability, so every environment but local development opts in.
     video-transcripts:
       enabled: ${TRELLIS_FEATURE_VIDEO_TRANSCRIPTS:false}
       owner: learning

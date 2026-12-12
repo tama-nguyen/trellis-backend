@@ -9,7 +9,7 @@ import org.springframework.context.annotation.Configuration;
 
 @Configuration(proxyBeanMethods = false)
 public class VideoRateLimitConfiguration {
-  private static final String SUBJECT_IP = "ip";
+  private static final String SUBJECT_ACTOR = "actor";
 
   @Value("${trellis.rate-limit.policies.video-transcript-request:10/PT1M}")
   private String request;
@@ -26,24 +26,27 @@ public class VideoRateLimitConfiguration {
   @Bean
   RateLimitPolicy videoTranscriptRequestPolicy() {
     return RateLimitPolicies.parse(
-        VideoRateLimitPolicies.REQUEST, SUBJECT_IP, value -> value, request);
+        VideoRateLimitPolicies.REQUEST, SUBJECT_ACTOR, value -> value, request);
   }
 
   @Bean
   RateLimitPolicy videoTranscriptTranslationPolicy() {
     return RateLimitPolicies.parse(
-        VideoRateLimitPolicies.TRANSLATE, SUBJECT_IP, value -> value, translate);
+        VideoRateLimitPolicies.TRANSLATE, SUBJECT_ACTOR, value -> value, translate);
   }
 
   @Bean
   RateLimitPolicy videoTranscriptTranslationRequestPolicy() {
     return RateLimitPolicies.parse(
-        VideoRateLimitPolicies.TRANSLATION_REQUEST, SUBJECT_IP, value -> value, translationRequest);
+        VideoRateLimitPolicies.TRANSLATION_REQUEST,
+        SUBJECT_ACTOR,
+        value -> value,
+        translationRequest);
   }
 
   @Bean
   RateLimitPolicy videoPracticeAnswerPolicy() {
     return RateLimitPolicies.parse(
-        VideoRateLimitPolicies.PRACTICE_ANSWER, SUBJECT_IP, value -> value, practiceAnswer);
+        VideoRateLimitPolicies.PRACTICE_ANSWER, SUBJECT_ACTOR, value -> value, practiceAnswer);
   }
 }

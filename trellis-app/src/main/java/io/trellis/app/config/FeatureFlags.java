@@ -23,8 +23,8 @@ import org.springframework.beans.factory.annotation.Value;
  * deliberately.
  *
  * <p>notificationSearch: sample flag: search box on the notification list (client visible) opsApi:
- * operator endpoints for DLQ replay and read-model rebuild videoTranscripts: the anonymous
- * transcript endpoints of the video feature, removed with the login phase of TL-7
+ * operator endpoints for DLQ replay and read-model rebuild videoTranscripts: release flag of the
+ * signed-in video study and transcript endpoints, kept until general availability (TL-7)
  */
 @Getter
 @Accessors(fluent = true)
