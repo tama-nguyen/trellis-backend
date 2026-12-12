@@ -2,6 +2,7 @@ package io.trellis.learningcontent;
 
 import io.trellis.common.validation.CommandValidator;
 import io.trellis.common.validation.ValidationPipeline;
+import io.trellis.learningcontent.application.video.usecase.identifying.UpdateVideoLearnerSettingsCommand;
 import io.trellis.learningcontent.application.video.usecase.practicing.RecordPracticeAnswerCommand;
 import io.trellis.learningcontent.application.video.usecase.recording.RecordTranscriptResultCommand;
 import io.trellis.learningcontent.application.video.usecase.recording.RecordTranslationResultCommand;
@@ -66,6 +67,13 @@ public class LearningContentModule {
   @Bean
   ValidationPipeline<RecordPracticeAnswerCommand> recordPracticeAnswerValidationPipeline(
       final List<CommandValidator<RecordPracticeAnswerCommand>> validators) {
+    return new ValidationPipeline<>(validators);
+  }
+
+  @Bean
+  ValidationPipeline<UpdateVideoLearnerSettingsCommand>
+      updateVideoLearnerSettingsValidationPipeline(
+          final List<CommandValidator<UpdateVideoLearnerSettingsCommand>> validators) {
     return new ValidationPipeline<>(validators);
   }
 }
