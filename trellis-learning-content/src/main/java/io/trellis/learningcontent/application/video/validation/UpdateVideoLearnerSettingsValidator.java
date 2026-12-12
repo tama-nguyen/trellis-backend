@@ -45,6 +45,8 @@ public class UpdateVideoLearnerSettingsValidator
         "dailyReviewLimit must be between 0 and " + VideoLearner.MAX_DAILY_REVIEW_LIMIT);
   }
 
+  // ZoneId.of is called only to see whether it throws, so its result is not needed.
+  @SuppressWarnings("ResultOfMethodCallIgnored")
   private static boolean isValidZoneId(final String value) {
     if (value == null || value.isBlank() || value.length() > MAX_TIME_ZONE_LENGTH) {
       return false;
