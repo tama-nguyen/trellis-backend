@@ -14,8 +14,47 @@
         ],
         "type": "object"
       },
+      "AdminAuthMethodSettingsView": {
+        "properties": {
+          "authMethods": {
+            "$ref": "#/components/schemas/AuthMethodsView"
+          },
+          "googleConfigured": {
+            "type": "boolean"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/AuthMethodSettingHistoryView"
+            },
+            "type": "array"
+          },
+          "revision": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedBy": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "authMethods",
+          "googleConfigured",
+          "history",
+          "revision",
+          "updatedAt",
+          "updatedBy"
+        ],
+        "type": "object"
+      },
       "AppConfig": {
         "properties": {
+          "authMethods": {
+            "$ref": "#/components/schemas/AuthMethods"
+          },
           "featureFlags": {
             "additionalProperties": {
               "type": "boolean"
@@ -23,6 +62,10 @@
             "type": "object"
           }
         },
+        "required": [
+          "authMethods",
+          "featureFlags"
+        ],
         "type": "object"
       },
       "AuditEventPage": {
@@ -91,6 +134,69 @@
           "eventId",
           "id",
           "occurredAt"
+        ],
+        "type": "object"
+      },
+      "AuthMethodSettingHistoryView": {
+        "properties": {
+          "changedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "changedBy": {
+            "type": "string"
+          },
+          "google": {
+            "type": "boolean"
+          },
+          "password": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "revision": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "changedAt",
+          "changedBy",
+          "google",
+          "password",
+          "reason",
+          "revision"
+        ],
+        "type": "object"
+      },
+      "AuthMethods": {
+        "properties": {
+          "google": {
+            "type": "boolean"
+          },
+          "password": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "google",
+          "password"
+        ],
+        "type": "object"
+      },
+      "AuthMethodsView": {
+        "properties": {
+          "google": {
+            "type": "boolean"
+          },
+          "password": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "google",
+          "password"
         ],
         "type": "object"
       },
@@ -567,9 +673,6 @@
           "language": {
             "type": "string"
           },
-          "learnerKey": {
-            "type": "string"
-          },
           "score": {
             "format": "int32",
             "type": "integer"
@@ -590,9 +693,6 @@
             "type": "integer"
           },
           "transcriptId": {
-            "type": "string"
-          },
-          "userId": {
             "type": "string"
           },
           "videoId": {
@@ -1151,6 +1251,53 @@
         ],
         "type": "object"
       },
+      "UpdateAuthMethodSettingsRequest": {
+        "properties": {
+          "expectedRevision": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "google": {
+            "type": "boolean"
+          },
+          "password": {
+            "type": "boolean"
+          },
+          "reason": {
+            "maxLength": 500,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "expectedRevision",
+          "google",
+          "password",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "UpdateVideoLearnerSettingsRequest": {
+        "properties": {
+          "dailyNewLimit": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "dailyReviewLimit": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "timeZone": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "dailyNewLimit",
+          "dailyReviewLimit",
+          "timeZone"
+        ],
+        "type": "object"
+      },
       "VideoInfo": {
         "properties": {
           "channelName": {
@@ -1171,6 +1318,31 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "VideoLearnerView": {
+        "properties": {
+          "dailyNewLimit": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "dailyReviewLimit": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "learnerId": {
+            "type": "string"
+          },
+          "timeZone": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "dailyNewLimit",
+          "dailyReviewLimit",
+          "learnerId",
+          "timeZone"
+        ],
         "type": "object"
       },
       "Violation": {
@@ -1209,6 +1381,74 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/admin/settings/auth-methods": {
+      "get": {
+        "operationId": "getAuthMethods",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminAuthMethodSettingsView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "admin-auth-settings"
+        ]
+      },
+      "put": {
+        "operationId": "updateAuthMethods",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAuthMethodSettingsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminAuthMethodSettingsView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "admin-auth-settings"
+        ]
+      }
+    },
     "/api/app-config": {
       "get": {
         "operationId": "appConfig",
@@ -2519,6 +2759,76 @@
         },
         "tags": [
           "video-practice"
+        ]
+      }
+    },
+    "/api/video-study/me": {
+      "get": {
+        "operationId": "getMe",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/VideoLearnerView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "video-study-me"
+        ]
+      }
+    },
+    "/api/video-study/me/settings": {
+      "put": {
+        "operationId": "updateSettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateVideoLearnerSettingsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/VideoLearnerView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error (RFC 7807 problem details)"
+          }
+        },
+        "tags": [
+          "video-study-me"
         ]
       }
     },

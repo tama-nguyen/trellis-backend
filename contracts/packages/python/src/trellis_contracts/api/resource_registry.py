@@ -4,6 +4,7 @@
 
 from functools import cached_property
 
+from trellis_contracts.api.resources.admin_auth_settings import AdminAuthSettingsResource
 from trellis_contracts.api.resources.app_config import AppConfigResource
 from trellis_contracts.api.resources.audit_event import AuditEventResource
 from trellis_contracts.api.resources.auth import AuthResource
@@ -12,6 +13,7 @@ from trellis_contracts.api.resources.notification import NotificationResource
 from trellis_contracts.api.resources.ops import OpsResource
 from trellis_contracts.api.resources.role_grant import RoleGrantResource
 from trellis_contracts.api.resources.video_practice import VideoPracticeResource
+from trellis_contracts.api.resources.video_study_me import VideoStudyMeResource
 from trellis_contracts.api.resources.video_transcript import VideoTranscriptResource
 from trellis_contracts.transport import HttpTransport
 
@@ -20,6 +22,10 @@ class GeneratedResources:
     """Mixin for ``TrellisApi``: one property per resource, sharing ``self.http``."""
 
     http: HttpTransport
+
+    @cached_property
+    def admin_auth_settings(self) -> AdminAuthSettingsResource:
+        return AdminAuthSettingsResource(self.http)
 
     @cached_property
     def app_config(self) -> AppConfigResource:
@@ -52,6 +58,10 @@ class GeneratedResources:
     @cached_property
     def video_practice(self) -> VideoPracticeResource:
         return VideoPracticeResource(self.http)
+
+    @cached_property
+    def video_study_me(self) -> VideoStudyMeResource:
+        return VideoStudyMeResource(self.http)
 
     @cached_property
     def video_transcript(self) -> VideoTranscriptResource:
