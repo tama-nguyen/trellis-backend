@@ -21,6 +21,23 @@ environment variable, changes a URL, or requires a manual migration step.
 
 ## Next release
 
+### Video study endpoints require sign-in and app config adds sign-in methods
+
+- **What changed:** Learner video transcript, translation, and practice endpoints now require a
+  signed-in user holding `video-study:use` instead of accepting anonymous calls. Practice answer
+  requests (`POST /api/video-practice/answers`) no longer accept client-supplied `userId` or
+  `learnerKey` fields, and the `trellis.video.practice.accept-client-user-id`
+  (`TRELLIS_VIDEO_PRACTICE_ACCEPT_CLIENT_USER_ID`) setting has been removed. `GET /api/app-config`
+  now includes `authMethods` (`password` and `google`), and platform administrators can inspect and
+  toggle enabled sign-in methods through `/api/admin/settings/auth-methods`.
+- **Who is affected:** Clients calling video transcript or practice endpoints without an access
+  token or sending the removed `userId` / `learnerKey` fields, and local environments setting
+  `TRELLIS_VIDEO_PRACTICE_ACCEPT_CLIENT_USER_ID`.
+- **What to do:** Authenticate with an account granted `video-study:use` (included on `learner` and
+  `platform-admin`), refresh generated OpenAPI clients, remove
+  `TRELLIS_VIDEO_PRACTICE_ACCEPT_CLIENT_USER_ID`, and reset local development databases that hold
+  anonymous practice answers.
+
 ### Database change history is re-signed
 
 - **What changed:** Every database change set is now recorded under the author `tam.nguyenthanh`
