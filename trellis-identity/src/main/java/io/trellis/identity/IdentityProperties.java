@@ -2,6 +2,11 @@ package io.trellis.identity;
 
 import java.net.URI;
 import java.time.Duration;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.stream.Collectors;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -38,4 +43,35 @@ public final class IdentityProperties {
 
   @Value("${trellis.identity.mail-from:no-reply@example.test}")
   private String mailFrom;
+
+  /**
+   * Operator declaration that the Google identity provider is set up in the OIDC provider. A JWT
+   * key source alone does not prove it, and an administrator must not be able to disable password
+   * sign-in in favour of a method that cannot work.
+   */
+  @Value("${trellis.identity.google-idp-configured:false}")
+  private boolean googleIdpConfigured;
+
+  /**
+   * Accounts that may still sign in with a password while password sign-in is disabled, so an
+   * administrator is never locked out of the settings that disabled it.
+   */
+  @Value("${trellis.identity.break-glass-emails:}")
+  private List<String> breakGlassEmails = List.of();
+
+  /** Built once on first use; an initialized final field stays out of the generated constructor. */
+  private final AtomicReference<Set<String>> breakGlassIndex = new AtomicReference<>();
+
+  public boolean isBreakGlassEmail(final String canonicalEmail) {
+    Set<String> index = breakGlassIndex.get();
+    if (index == null) {
+      index =
+          breakGlassEmails.stream()
+              .map(email -> email.trim().toLowerCase(Locale.ROOT))
+              .filter(email -> !email.isEmpty())
+              .collect(Collectors.toUnmodifiableSet());
+      breakGlassIndex.set(index);
+    }
+    return index.contains(canonicalEmail);
+  }
 }

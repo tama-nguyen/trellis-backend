@@ -1,11 +1,15 @@
 package io.trellis.identity;
 
 import io.trellis.common.id.ReferenceCodeGenerator;
+import io.trellis.common.validation.CommandValidator;
+import io.trellis.common.validation.ValidationPipeline;
 import io.trellis.identity.application.port.PasswordHasher;
 import io.trellis.identity.application.port.TokenCodec;
+import io.trellis.identity.application.usecase.settings.UpdateAuthMethodSettingsCommand;
 import io.trellis.identity.infrastructure.security.BcryptPasswordHasher;
 import io.trellis.identity.infrastructure.security.SecureTokenCodec;
 import java.security.SecureRandom;
+import java.util.List;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
@@ -43,5 +47,11 @@ public class IdentityModule {
   @Bean
   PasswordHasher passwordHasher(IdentityProperties properties) {
     return new BcryptPasswordHasher(new BCryptPasswordEncoder(properties.bcryptStrength()));
+  }
+
+  @Bean
+  ValidationPipeline<UpdateAuthMethodSettingsCommand> updateAuthMethodSettingsValidationPipeline(
+      final List<CommandValidator<UpdateAuthMethodSettingsCommand>> validators) {
+    return new ValidationPipeline<>(validators);
   }
 }

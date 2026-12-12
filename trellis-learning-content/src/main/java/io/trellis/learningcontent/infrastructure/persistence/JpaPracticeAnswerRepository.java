@@ -17,8 +17,7 @@ class JpaPracticeAnswerRepository implements PracticeAnswerRepository {
   public PracticeAnswer append(final PracticeAnswer answer) {
     final Long id =
         answers.append(
-            answer.userId(),
-            answer.learnerKey(),
+            answer.learnerId(),
             answer.videoId().value(),
             answer.transcriptId(),
             answer.language().value(),
@@ -30,11 +29,11 @@ class JpaPracticeAnswerRepository implements PracticeAnswerRepository {
             answer.correctCount(),
             answer.totalCount(),
             answer.score(),
-            answer.answeredAt());
+            answer.answeredAt(),
+            answer.studyDate());
     return new PracticeAnswer(
         id,
-        answer.userId(),
-        answer.learnerKey(),
+        answer.learnerId(),
         answer.videoId(),
         answer.transcriptId(),
         answer.language(),
@@ -46,6 +45,7 @@ class JpaPracticeAnswerRepository implements PracticeAnswerRepository {
         answer.correctCount(),
         answer.totalCount(),
         answer.score(),
-        answer.answeredAt());
+        answer.answeredAt(),
+        answer.studyDate());
   }
 }

@@ -39,3 +39,9 @@ databaseChangeLog:
       file: db/changelog/learning-content/006-video-practice-answer.sql
   - include:
       file: db/changelog/learning-content/007-video-translation-request.sql
+  - include:
+      file: db/changelog/learning-content/008-video-learner.sql
+  - include:
+      file: db/changelog/learning-content/009-video-study-roles.sql
+  - include:
+      file: db/changelog/identity/005-auth-method-settings.sql

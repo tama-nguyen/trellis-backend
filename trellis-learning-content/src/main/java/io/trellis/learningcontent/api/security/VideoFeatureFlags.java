@@ -4,6 +4,6 @@ package io.trellis.learningcontent.api.security;
 public final class VideoFeatureFlags {
   private VideoFeatureFlags() {}
 
-  /** The anonymous transcript endpoints; off by default, removed with the login phase. */
+  /** Release flag gating the video study and transcript endpoints until general availability. */
   public static final String TRANSCRIPTS = "videoTranscripts";
 }

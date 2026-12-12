@@ -8,8 +8,3 @@ trellis:
       # A pending request with no result for this long (event lost or dead-lettered) is requested again
       # by the next request for the same video and language; a late result of the old attempt still lands.
       pending-timeout: ${TRELLIS_VIDEO_TRANSCRIPT_PENDING_TIMEOUT:PT30M}
-    practice:
-      # DEVELOPMENT ONLY. Trust a userId sent in the body of a practice answer, so the web can record
-      # answers under a mock user before the video routes have sign-in. Anyone could write answers as
-      # anyone with this on: it stays false outside the dev profile, and goes away with the login phase.
-      accept-client-user-id: ${TRELLIS_VIDEO_PRACTICE_ACCEPT_CLIENT_USER_ID:false}

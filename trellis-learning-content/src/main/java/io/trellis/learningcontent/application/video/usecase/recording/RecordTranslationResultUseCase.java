@@ -77,7 +77,8 @@ public class RecordTranslationResultUseCase {
               current.targetLanguage(),
               TranslationEngine.SERVER_MACHINE,
               command.segments(),
-              now));
+              now,
+              null));
       next = current.complete(now);
     } else {
       next = current.fail(command.failureCode(), now);

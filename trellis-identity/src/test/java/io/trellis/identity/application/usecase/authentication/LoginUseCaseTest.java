@@ -14,7 +14,9 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import io.trellis.common.error.TrellisException;
+import io.trellis.identity.api.dto.AuthMethods;
 import io.trellis.identity.api.error.IdentityErrorCode;
+import io.trellis.identity.application.port.AuthMethodSettingsRepository;
 import io.trellis.identity.application.port.PasswordHasher;
 import io.trellis.identity.application.port.TokenCodec;
 import io.trellis.identity.application.port.TokenCodec.SecretToken;
@@ -41,12 +43,33 @@ class LoginUseCaseTest {
 
   @Mock private TokenCodec tokenCodec;
 
+  @Mock private AuthMethodSettingsRepository authMethodSettings;
+
   private LoginUseCase loginUseCase;
 
   @BeforeEach
   void setUp() {
     when(passwordHasher.hash("not-a-real-user-password")).thenReturn("absent-user-hash");
-    loginUseCase = new LoginUseCase(userRepository, passwordHasher, tokenCodec, PROPERTIES);
+    when(authMethodSettings.currentMethods()).thenReturn(AuthMethods.DEFAULT);
+    loginUseCase =
+        new LoginUseCase(
+            userRepository, passwordHasher, tokenCodec, PROPERTIES, authMethodSettings);
+  }
+
+  @Test
+  void rejectsLoginWhenPasswordMethodDisabled() {
+    // Given
+    when(authMethodSettings.currentMethods()).thenReturn(new AuthMethods(false, true));
+
+    // When
+    val failure =
+        assertThrows(
+            TrellisException.class,
+            () -> loginUseCase.execute(anonymousContext(), "learner@example.test", "secret"));
+
+    // Then
+    assertEquals(IdentityErrorCode.AUTH_METHOD_DISABLED, failure.errorCode());
+    verifyNoInteractions(userRepository, tokenCodec);
   }
 
   @Test

@@ -36,10 +36,6 @@ trellis:
   features:
     video-transcripts:
       enabled: ${TRELLIS_FEATURE_VIDEO_TRANSCRIPTS:true}
-  video:
-    practice:
-      # The web sends a mock user id until sign-in exists for the video routes (see config/video.yml).
-      accept-client-user-id: ${TRELLIS_VIDEO_PRACTICE_ACCEPT_CLIENT_USER_ID:true}
   security:
     issuer-uri: ${TRELLIS_OIDC_ISSUER_URI:http://localhost:18180/realms/trellis}
     jwk-set-uri: ${TRELLIS_OIDC_JWK_SET_URI:}

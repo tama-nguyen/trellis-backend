@@ -2,10 +2,12 @@ package io.trellis.learningcontent.application.video.usecase.requesting;
 
 import io.micrometer.observation.annotation.Observed;
 import io.trellis.common.aop.RequiresFeature;
+import io.trellis.common.aop.RequiresPermission;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.validation.ValidationPipeline;
 import io.trellis.learningcontent.api.event.VideoTranscriptRequestedV1;
 import io.trellis.learningcontent.api.security.VideoFeatureFlags;
+import io.trellis.learningcontent.api.security.VideoPermissions;
 import io.trellis.learningcontent.application.video.port.VideoTranscriptRepository;
 import io.trellis.learningcontent.application.video.support.TranscriptRetryPolicy;
 import io.trellis.learningcontent.application.video.view.TranscriptView;
@@ -27,8 +29,8 @@ import org.springframework.transaction.annotation.Transactional;
  * pending one is shared by every caller; a new request, or a transient failure old enough to retry,
  * asks the worker through {@code video.transcript.requested} in the same transaction.
  *
- * <p>Callers are anonymous in this phase (see {@code VideoTranscriptController}), so the feature
- * flag is the only gate here and no permission is checked.
+ * <p>Requires a signed-in caller with {@code video-study:use} and the {@code videoTranscripts}
+ * release flag.
  */
 @Service
 @RequiredArgsConstructor
@@ -40,6 +42,7 @@ public class RequestVideoTranscriptUseCase {
   private final Clock clock;
 
   @RequiresFeature(flag = VideoFeatureFlags.TRANSCRIPTS)
+  @RequiresPermission(anyOf = VideoPermissions.STUDY)
   @Transactional
   @Observed(name = "video.transcript.request")
   public TranscriptView execute(

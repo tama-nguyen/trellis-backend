@@ -7,8 +7,6 @@ import java.util.List;
 
 /** Body of an answered exercise; shape only, the rules are the application layer's. */
 public record RecordPracticeAnswerRequest(
-    String userId,
-    String learnerKey,
     @NotNull String videoId,
     String transcriptId,
     @NotNull String language,
@@ -23,8 +21,6 @@ public record RecordPracticeAnswerRequest(
 
   public RecordPracticeAnswerCommand toCommand() {
     return new RecordPracticeAnswerCommand(
-        userId,
-        learnerKey,
         videoId,
         transcriptId,
         language,

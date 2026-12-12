@@ -14,6 +14,12 @@ trellis:
     reset-password-code-ttl: ${TRELLIS_IDENTITY_RESET_PASSWORD_CODE_TTL:PT15M}
     bcrypt-strength: ${TRELLIS_IDENTITY_BCRYPT_STRENGTH:12}
     default-role: ${TRELLIS_IDENTITY_DEFAULT_ROLE:learner}
+    # Set true only once the Google identity provider exists in the OIDC provider; Google sign-in
+    # cannot be enabled (and so password sign-in cannot be replaced) until then.
+    google-idp-configured: ${TRELLIS_IDENTITY_GOOGLE_IDP_CONFIGURED:false}
+    # Comma-separated administrator emails that may still use a password while password sign-in is
+    # disabled (recovery path against lockout). Leave empty unless that situation needs it.
+    break-glass-emails: ${TRELLIS_IDENTITY_BREAK_GLASS_EMAILS:}
 
 spring:
   mail:

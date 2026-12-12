@@ -10,7 +10,12 @@ public enum IdentityErrorCode implements ErrorCode {
   REFRESH_TOKEN_INVALID(ErrorCategory.UNAUTHENTICATED, "Refresh token invalid"),
   ACTION_TOKEN_INVALID(ErrorCategory.VALIDATION, "Action token invalid or expired"),
   USER_ALREADY_EXISTS(ErrorCategory.CONFLICT, "User already exists"),
-  USER_DISABLED(ErrorCategory.FORBIDDEN, "User disabled");
+  USER_DISABLED(ErrorCategory.FORBIDDEN, "User disabled"),
+  AUTH_METHOD_DISABLED(ErrorCategory.FORBIDDEN, "Sign-in method disabled"),
+  AUTH_LAST_METHOD_REQUIRED(
+      ErrorCategory.VALIDATION, "At least one sign-in method must remain enabled"),
+  AUTH_PROVIDER_NOT_CONFIGURED(ErrorCategory.VALIDATION, "Sign-in provider is not configured"),
+  AUTH_SETTINGS_CONFLICT(ErrorCategory.CONFLICT, "Sign-in settings changed concurrently");
 
   private final ErrorCategory category;
   private final String title;

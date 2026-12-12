@@ -13,7 +13,9 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import io.trellis.common.error.TrellisException;
+import io.trellis.identity.api.dto.AuthMethods;
 import io.trellis.identity.api.error.IdentityErrorCode;
+import io.trellis.identity.application.port.AuthMethodSettingsRepository;
 import io.trellis.identity.application.port.PasswordHasher;
 import io.trellis.identity.application.port.TokenCodec.SecretToken;
 import io.trellis.identity.application.port.UserMailSender;
@@ -42,13 +44,39 @@ class RegisterUseCaseTest {
 
   @Mock private ActionTokens actionTokens;
 
+  @Mock private AuthMethodSettingsRepository authMethodSettings;
+
   private RegisterUseCase registerUseCase;
 
   @BeforeEach
   void setUp() {
+    when(authMethodSettings.currentMethods()).thenReturn(AuthMethods.DEFAULT);
     registerUseCase =
         new RegisterUseCase(
-            userRepository, userMailSender, passwordHasher, actionTokens, PROPERTIES);
+            userRepository,
+            userMailSender,
+            passwordHasher,
+            actionTokens,
+            PROPERTIES,
+            authMethodSettings);
+  }
+
+  @Test
+  void rejectsRegistrationWhenPasswordMethodDisabled() {
+    // Given
+    when(authMethodSettings.currentMethods()).thenReturn(new AuthMethods(false, true));
+
+    // When
+    val failure =
+        assertThrows(
+            TrellisException.class,
+            () ->
+                registerUseCase.execute(
+                    anonymousContext(), "new@example.test", "password", "New User"));
+
+    // Then
+    assertEquals(IdentityErrorCode.AUTH_METHOD_DISABLED, failure.errorCode());
+    verifyNoInteractions(userRepository, userMailSender, passwordHasher, actionTokens);
   }
 
   @Test

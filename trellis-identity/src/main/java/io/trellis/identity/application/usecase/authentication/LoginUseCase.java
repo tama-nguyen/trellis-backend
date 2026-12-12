@@ -8,6 +8,7 @@ import io.trellis.common.security.SecurityAction;
 import io.trellis.identity.IdentityProperties;
 import io.trellis.identity.api.error.IdentityErrors;
 import io.trellis.identity.api.security.IdentityAuditActions;
+import io.trellis.identity.application.port.AuthMethodSettingsRepository;
 import io.trellis.identity.application.port.PasswordHasher;
 import io.trellis.identity.application.port.TokenCodec;
 import io.trellis.identity.application.port.TokenCodec.SecretToken;
@@ -37,17 +38,20 @@ public class LoginUseCase {
   private final PasswordHasher passwordHasher;
   private final TokenCodec tokenCodec;
   private final IdentityProperties identityProperties;
+  private final AuthMethodSettingsRepository authMethodSettings;
   private final String absentUserPasswordHash;
 
   public LoginUseCase(
       final UserRepository userRepository,
       final PasswordHasher passwordHasher,
       final TokenCodec tokenCodec,
-      final IdentityProperties identityProperties) {
+      final IdentityProperties identityProperties,
+      final AuthMethodSettingsRepository authMethodSettings) {
     this.userRepository = userRepository;
     this.passwordHasher = passwordHasher;
     this.tokenCodec = tokenCodec;
     this.identityProperties = identityProperties;
+    this.authMethodSettings = authMethodSettings;
     this.absentUserPasswordHash = passwordHasher.hash(ABSENT_USER_PASSWORD);
   }
 
@@ -56,8 +60,14 @@ public class LoginUseCase {
   @Transactional
   @Observed(name = "identity.sign-in")
   public AuthTokens execute(final RequestContext ctx, final String email, final String password) {
+    final EmailAddress emailAddress = EmailAddress.of(email);
+    // Break-glass accounts keep password sign-in so an administrator can undo a lockout.
+    if (!authMethodSettings.currentMethods().password()
+        && !identityProperties.isBreakGlassEmail(emailAddress.value())) {
+      throw IdentityErrors.authMethodDisabled();
+    }
     final Optional<UserCredentials> userCredentials =
-        userRepository.credentialsByEmail(EmailAddress.of(email));
+        userRepository.credentialsByEmail(emailAddress);
     final String passwordHash =
         userCredentials.map(UserCredentials::passwordHash).orElse(absentUserPasswordHash);
     if (!passwordHasher.matches(password, passwordHash) || userCredentials.isEmpty()) {

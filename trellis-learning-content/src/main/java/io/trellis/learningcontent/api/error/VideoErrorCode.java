@@ -5,6 +5,9 @@ import io.trellis.common.error.ErrorCode;
 
 /** Error codes of the video feature; part of the API contract (clients branch on them). */
 public enum VideoErrorCode implements ErrorCode {
+  /** Video study requires a signed-in user account (service or anonymous actors cannot study). */
+  VIDEO_LEARNER_REQUIRED(
+      ErrorCategory.FORBIDDEN, "A signed-in user account is required for video study"),
   /** Unknown id, or an id that is not a decimal Long (both answer the same). */
   VIDEO_TRANSCRIPT_NOT_FOUND(ErrorCategory.NOT_FOUND, "Video transcript not found"),
   /** No stored translation of the transcript into the asked language. */

@@ -3,13 +3,16 @@ package io.trellis.identity.application.usecase.password;
 import static io.trellis.identity.IdentityTestFixtures.NOW;
 import static io.trellis.identity.IdentityTestFixtures.anonymousContext;
 import static io.trellis.identity.IdentityTestFixtures.user;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import io.trellis.common.error.TrellisException;
+import io.trellis.identity.api.dto.AuthMethods;
 import io.trellis.identity.api.error.IdentityErrorCode;
+import io.trellis.identity.application.port.AuthMethodSettingsRepository;
 import io.trellis.identity.application.port.PasswordHasher;
 import io.trellis.identity.application.port.UserRepository;
 import io.trellis.identity.application.support.PasswordResetCodes;
@@ -31,12 +34,37 @@ class ResetPasswordUseCaseTest {
 
   @Mock private PasswordResetCodes passwordResetCodes;
 
+  @Mock private AuthMethodSettingsRepository authMethodSettings;
+
   private ResetPasswordUseCase resetPasswordUseCase;
 
   @BeforeEach
   void setUp() {
+    when(authMethodSettings.currentMethods()).thenReturn(AuthMethods.DEFAULT);
     resetPasswordUseCase =
-        new ResetPasswordUseCase(userRepository, passwordHasher, passwordResetCodes);
+        new ResetPasswordUseCase(
+            userRepository, passwordHasher, passwordResetCodes, authMethodSettings);
+  }
+
+  @Test
+  void rejectsResetPasswordWhenPasswordMethodDisabled() {
+    // Given
+    when(authMethodSettings.currentMethods()).thenReturn(new AuthMethods(false, true));
+
+    // When
+    val failure =
+        assertThrows(
+            TrellisException.class,
+            () ->
+                resetPasswordUseCase.execute(
+                    anonymousContext(),
+                    "learner@example.test",
+                    "PW-1234-5678-9ABC",
+                    "new-password"));
+
+    // Then
+    assertEquals(IdentityErrorCode.AUTH_METHOD_DISABLED, failure.errorCode());
+    verifyNoInteractions(passwordResetCodes, passwordHasher, userRepository);
   }
 
   @Test

@@ -20,8 +20,6 @@ import io.trellis.learningcontent.web.rest.dto.recording.RecordTranslationResult
 import io.trellis.learningcontent.web.rest.dto.requesting.RequestTranscriptRequest;
 import io.trellis.learningcontent.web.rest.dto.translating.RequestTranslationRequest;
 import io.trellis.learningcontent.web.rest.dto.translating.SaveTranslationRequest;
-import io.trellis.platform.web.security.ClientAddress;
-import io.trellis.platform.web.security.PublicEndpoint;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -34,14 +32,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Video transcripts: a shared cache that a worker fills asynchronously.
- *
- * <p>Temporary exception (docs/tasks/TL-7/plan-youtube-transcript-shadowing.md, B4): the request
- * and read endpoints are {@link PublicEndpoint}s because the learner has no account in this phase.
- * They are guarded by the {@code videoTranscripts} feature flag (off by default), a per-address
- * rate limit and strict validation. <b>Remove {@code @PublicEndpoint}, the rate limit's address
- * keying and the flag when the login phase lands</b>: the endpoints must then require a signed-in
- * learner like every other learner route. The result endpoint is never public: it needs {@code
+ * Video transcripts: a shared cache that a worker fills asynchronously. Learner routes need a
+ * signed-in user with {@code video-study:use}; the result routes need {@code
  * video-transcript:record}, held by the worker's delegated service account.
  */
 @RestController
@@ -84,20 +76,16 @@ class VideoTranscriptController {
   }
 
   /** 200 with the transcript when it is settled, 202 while the worker has not answered yet. */
-  @PublicEndpoint
   @PostMapping
-  @RateLimited(policy = VideoRateLimitPolicies.REQUEST, key = "#address.value()")
+  @RateLimited(policy = VideoRateLimitPolicies.REQUEST)
   public ResponseEntity<TranscriptView> requestTranscript(
-      final RequestContext ctx,
-      final ClientAddress address,
-      @Valid @RequestBody final RequestTranscriptRequest request) {
+      final RequestContext ctx, @Valid @RequestBody final RequestTranscriptRequest request) {
     final TranscriptView view = requestTranscript.execute(ctx, request.toCommand());
     final HttpStatus status =
         view.status() == TranscriptStatus.PENDING ? HttpStatus.ACCEPTED : HttpStatus.OK;
     return ResponseEntity.status(status).body(view);
   }
 
-  @PublicEndpoint
   @GetMapping(BY_ID)
   TranscriptView getTranscript(final RequestContext ctx, @PathVariable final String id) {
     return getTranscript.execute(ctx, id);
@@ -113,21 +101,18 @@ class VideoTranscriptController {
 
   /**
    * Stores a browser's translation; the first one for a language is kept and returned to later
-   * uploads. Public for the same reason, and with the same removal condition, as the request.
+   * uploads.
    */
-  @PublicEndpoint
   @PutMapping(TRANSLATION)
-  @RateLimited(policy = VideoRateLimitPolicies.TRANSLATE, key = "#address.value()")
+  @RateLimited(policy = VideoRateLimitPolicies.TRANSLATE)
   public TranslationView saveTranslation(
       final RequestContext ctx,
-      final ClientAddress address,
       @PathVariable final String id,
       @PathVariable final String language,
       @Valid @RequestBody final SaveTranslationRequest request) {
     return saveTranslation.execute(ctx, id, request.toCommand(language));
   }
 
-  @PublicEndpoint
   @GetMapping(TRANSLATION)
   TranslationView getTranslation(
       final RequestContext ctx,
@@ -138,15 +123,12 @@ class VideoTranscriptController {
 
   /**
    * Asks the server to translate a ready transcript, for browsers without an on-device translator.
-   * 200 when the translation is stored, 202 while the worker translates. Public for the same
-   * reason, and with the same removal condition, as the transcript request.
+   * 200 when the translation is stored, 202 while the worker translates.
    */
-  @PublicEndpoint
   @PostMapping(TRANSLATION_REQUESTS)
-  @RateLimited(policy = VideoRateLimitPolicies.TRANSLATION_REQUEST, key = "#address.value()")
+  @RateLimited(policy = VideoRateLimitPolicies.TRANSLATION_REQUEST)
   public ResponseEntity<TranslationRequestView> requestTranslation(
       final RequestContext ctx,
-      final ClientAddress address,
       @PathVariable final String id,
       @Valid @RequestBody final RequestTranslationRequest request) {
     final TranslationRequestView view = requestTranslation.execute(ctx, id, request.toCommand());
@@ -155,7 +137,6 @@ class VideoTranscriptController {
     return ResponseEntity.status(status).body(view);
   }
 
-  @PublicEndpoint
   @GetMapping(TRANSLATION_REQUEST)
   TranslationRequestView getTranslationRequest(
       final RequestContext ctx,

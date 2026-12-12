@@ -11,4 +11,6 @@ public final class IdentityAuditActions {
   public static final String LOGOUT = "identity.logout";
   public static final String FORGOT_PASSWORD = "identity.forgot-password";
   public static final String RESET_PASSWORD = "identity.reset-password";
+  public static final String AUTH_SETTINGS_AGGREGATE_TYPE = "AuthMethodSettings";
+  public static final String AUTH_METHODS_UPDATED = "auth.methods.updated";
 }

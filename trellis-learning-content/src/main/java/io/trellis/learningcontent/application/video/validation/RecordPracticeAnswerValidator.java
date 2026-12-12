@@ -3,18 +3,15 @@ package io.trellis.learningcontent.application.video.validation;
 import io.trellis.common.context.RequestContext;
 import io.trellis.common.validation.CommandValidator;
 import io.trellis.common.validation.Violations;
-import io.trellis.learningcontent.application.video.support.PracticeLearners;
 import io.trellis.learningcontent.application.video.usecase.practicing.RecordPracticeAnswerCommand;
 import io.trellis.learningcontent.domain.video.value.LanguageCode;
 import io.trellis.learningcontent.domain.video.value.YoutubeVideoId;
-import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 /**
- * Rules of an answered exercise. The endpoint is anonymous until sign-in exists, so sizes are
- * bounded and only a real answer (at least one non-blank entry) is accepted: an exercise the
- * learner skipped or only revealed is not recorded.
+ * Rules of an answered exercise. Sizes are bounded and only a real answer (at least one non-blank
+ * entry) is accepted: an exercise the learner skipped or only revealed is not recorded.
  */
 @Component
 @RequiredArgsConstructor
@@ -32,20 +29,11 @@ public class RecordPracticeAnswerValidator
   static final String OUT_OF_RANGE = "OUT_OF_RANGE";
   static final String UNANSWERED = "UNANSWERED";
 
-  private final PracticeLearners learners;
-
   @Override
   public void validate(
       final RequestContext ctx,
       final RecordPracticeAnswerCommand command,
       final Violations violations) {
-    if (learners.userIdOf(ctx, command.userId()).isEmpty()) {
-      violations.check(
-          isUuid(command.learnerKey()),
-          "learnerKey",
-          REQUIRED,
-          "learnerKey is required without a user");
-    }
     violations.check(
         YoutubeVideoId.isValid(command.videoId()), "videoId", INVALID, "videoId is invalid");
     violations.check(
@@ -113,17 +101,5 @@ public class RecordPracticeAnswerValidator
         "score",
         OUT_OF_RANGE,
         "score must be between 0 and 100");
-  }
-
-  private static boolean isUuid(final String value) {
-    if (value == null) {
-      return false;
-    }
-    try {
-      UUID.fromString(value);
-      return true;
-    } catch (IllegalArgumentException malformed) {
-      return false;
-    }
   }
 }

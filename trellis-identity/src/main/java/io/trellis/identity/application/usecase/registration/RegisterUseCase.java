@@ -8,6 +8,7 @@ import io.trellis.common.security.SecurityAction;
 import io.trellis.identity.IdentityProperties;
 import io.trellis.identity.api.error.IdentityErrors;
 import io.trellis.identity.api.security.IdentityAuditActions;
+import io.trellis.identity.application.port.AuthMethodSettingsRepository;
 import io.trellis.identity.application.port.PasswordHasher;
 import io.trellis.identity.application.port.TokenCodec.SecretToken;
 import io.trellis.identity.application.port.UserMailSender;
@@ -34,6 +35,7 @@ public class RegisterUseCase {
   private final PasswordHasher passwordHasher;
   private final ActionTokens actionTokens;
   private final IdentityProperties identityProperties;
+  private final AuthMethodSettingsRepository authMethodSettings;
 
   @SecurityAudited(SecurityAction.REGISTER)
   @Audited(
@@ -47,6 +49,9 @@ public class RegisterUseCase {
       final String email,
       final String password,
       final String displayName) {
+    if (!authMethodSettings.currentMethods().password()) {
+      throw IdentityErrors.authMethodDisabled();
+    }
     final Instant requestTime = ctx.requestTime();
     final NewUser newUser =
         new NewUser(

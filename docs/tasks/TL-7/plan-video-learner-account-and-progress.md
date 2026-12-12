@@ -41,7 +41,8 @@ Plan cũ: [plan-youtube-transcript-shadowing.md](plan-youtube-transcript-shadowi
 | Múi giờ | Không có ở `users`, không có ở `RequestContext` (chỉ `locale`, `requestTime`) | Tiến độ/streak cần nơi lưu múi giờ người học (§4) |
 | Kiến trúc module | `trellis-learning-content` không được phụ thuộc `trellis-identity` (ArchUnit); không có event "đăng nhập" | Việc gắn dữ liệu ẩn danh phải là API riêng do web gọi sau khi đăng nhập |
 | Web route | `src/app/[locale]/(video-study)/video/page.tsx`, `video/[videoId]/page.tsx`, ngoài `(protected)`; `VideoFocusShell` không dùng layout vì bundle budget | Pha 1 chuyển vào `(protected)/(video-study)/…`, URL `/video` giữ nguyên |
-| Web auth | `(protected)/layout.tsx` bọc `RequireAuth` (guard phía client); token trong localStorage (`auth.session.ts`, key `trellis.session`); `setTokens(null)` chỉ xoá cache React Query | Dữ liệu video trong IndexedDB/localStorage **không bị xoá khi đăng xuất** và không tách theo user |
+| Web auth | `(protected)/layout.tsx` bọc `RequireAuth` (guard phía client); token trong localStorage (`auth.session.ts`, key `trellis.session`); `setTokens(null)` chỉ xoá cache React Query; `LoginForm.tsx` hiện chỉ có form email + mật khẩu (chưa có nút Google) | Dữ liệu video trong IndexedDB/localStorage **không bị xoá khi đăng xuất** và không tách theo user; cần đọc cấu hình phương thức đăng nhập từ `GET /api/app-config` trước khi đăng nhập |
+| Admin Settings (web) | `/admin-preview/settings` (`AdminSettingsPage.tsx`, `adminWorkspace.{constants,types,fixtures,preview}.ts`, `WorkspaceActionDialog.tsx`) đã có mô hình `PlatformSetting` (`SETTING_KINDS.BOOLEAN` dùng `Switch`, `expectedRevision`, `reason`, `history`, `audit`, rollback) và `/admin-preview/settings/maintenance` có `MaintenanceAdminLogin.tsx`; `/admin` thật hiện mới là placeholder (`notification:manage`) | Đã có sẵn khung UI & quy ước Admin Settings (TL-124), chưa có cài đặt phương thức đăng nhập (mật khẩu / Google) và chưa nối API backend |
 | Web dữ liệu cục bộ | IndexedDB `trellis-video-study` v2: `capturedTranscripts` (khoá `videoId`), `savedSentences` (khoá `<videoId>:<startMs>`); localStorage `trellis.videoStudy.recentVideos` (tối đa 12), `trellis.videoStudy.learnerKey` | Nguồn cần nhập lên server ở Pha 2 |
 | Từ đã lưu, ghi chú | **Chỉ trong bộ nhớ** (`useVideoStudySession`, `useReducer`), mất khi tải lại trang; từ khử trùng theo `(lower(word), startMs)` | Không có gì để di chuyển; Pha 2 lưu thẳng lên server |
 | Dev mock user | `practice/mockLearner.ts` gửi `MOCK_PRACTICE_USER_ID = "1"` = `reader@example.test` (seed `identity/002-dev-users.sql`) | Câu trả lời dev đang bị gắn nhầm vào reader; dọn dữ liệu dev ở Pha 1 |
@@ -211,6 +212,41 @@ Vì §0.2(1), phương án rẻ hơn là **bỏ hẳn bước gắn** và xoá d
 | Mock | `mocks/video.handlers.ts` dùng `guard(request, path, PERMISSIONS.VIDEO_STUDY_USE)` cho mọi route video; `mocks/auth.seed.ts` cấp quyền cho member và admin; thêm handler claim |
 | Lỗi | 401 → `http.ts` đã refresh/đưa về login; 403 thiếu quyền → `RequirePermission` |
 
+### 2.2 Cấu hình phương thức đăng nhập trong Admin Settings (Mật khẩu & Google)
+
+Bổ sung điều khiển bật/tắt hai cơ chế đăng nhập ở màn **Admin Settings** để quản trị viên quyết định người dùng được đăng nhập bằng:
+1. **Tài khoản & mật khẩu** (native email + password)
+2. **Google** (OAuth2 / OIDC)
+
+#### Hiện trạng & nguyên tắc an toàn
+- `trellis-web` đã có khung Admin Settings tại `/admin-preview/settings` (`AdminSettingsPage.tsx`, `adminWorkspace`, `WorkspaceActionDialog.tsx` hỗ trợ `SETTING_KINDS.BOOLEAN` với `Switch`, nhập lý do bắt buộc, kiểm soát xung đột `expectedRevision`, lịch sử phiên bản, rollback và audit log).
+- **Không chỉ ẩn nút trên UI**: backend phải từ chối mọi yêu cầu đăng nhập theo phương thức đang tắt (đúng nguyên tắc phân quyền ở server).
+- **Chống tự khoá (anti-lockout)**:
+  - **Không cho phép tắt cả hai phương thức cùng lúc** (ít nhất một phương thức phải bật; kiểm tra ở cả UI lẫn backend).
+  - **Không cho bật Google khi backend chưa cấu hình nhà cung cấp Google** (thiếu client ID/issuer hợp lệ → trả lỗi rõ ràng ở backend và khoá/cảnh báo ở UI).
+  - **Cảnh báo tác động khi tắt mật khẩu**: ghi rõ ảnh hưởng tới luồng đăng ký/quên mật khẩu native và màn đăng nhập khôi phục (`MaintenanceAdminLogin.tsx` hiện chỉ dùng email/mật khẩu), tránh tình huống admin mất lối vào.
+
+#### Backend (`trellis-identity`, `trellis-app`)
+
+| Thay đổi | Chi tiết |
+| --- | --- |
+| Lưu cấu hình | Bảng `auth_method_setting` (hoặc `platform_setting` trong `trellis-identity` / platform config): lưu trạng thái `password_login_enabled` (mặc định `true`), `google_login_enabled` (mặc định `false`), `updated_at`, `updated_by`, `version` (optimistic locking) + lịch sử thay đổi để khớp UI lịch sử/rollback |
+| Quyền Admin | `settings:read` và `settings:write` (khớp `CAPABILITIES.SETTINGS_READ` / `CAPABILITIES.SETTINGS_WRITE` của Admin UI; cấp cho `platform-admin`) |
+| Endpoint công khai (trước khi đăng nhập) | Mở rộng `GET /api/app-config` trả thêm `authMethods: { password: boolean, google: boolean }` (anonymous, cache ngắn, không lộ secret/client config nội bộ) |
+| Endpoint Admin | `GET /api/admin/settings/auth-methods` (trả giá trị hiện tại, mặc định an toàn, `googleConfigured: boolean`, `revision`, lịch sử); `PUT /api/admin/settings/auth-methods` (`If-Match` / `expectedRevision`, bắt buộc `reason`, `@Audited` hành động `auth.methods.updated`). Từ chối `422` (`AUTH_LAST_METHOD_REQUIRED`) nếu cả hai đều `false`, và `422` (`AUTH_PROVIDER_NOT_CONFIGURED`) nếu bật Google khi chưa cấu hình |
+| Chặn ở tầng xác thực | Khi `password = false`: `POST /api/auth/login` (và các luồng mật khẩu liên quan theo Q12) trả `403` `AUTH_METHOD_DISABLED`. Khi `google = false`: khởi tạo/callback đăng nhập Google trả `403` `AUTH_METHOD_DISABLED` |
+| Chống khoá (đã triển khai) | `trellis.identity.google-idp-configured` (`TRELLIS_IDENTITY_GOOGLE_IDP_CONFIGURED`, mặc định `false`) phải bật thì mới bật được Google (kèm có nguồn khoá JWT), nên không thể tắt mật khẩu để chuyển sang một phương thức chưa chạy. `trellis.identity.break-glass-emails` (`TRELLIS_IDENTITY_BREAK_GLASS_EMAILS`, phân tách bằng dấu phẩy) là danh sách email vẫn đăng nhập được bằng mật khẩu khi mật khẩu đang tắt; register/forgot/reset vẫn bị khoá. Với `google = false`, token Keycloak vẫn hợp lệ ở backend (Keycloak tự quyết Google IdP); chỉ phương thức mật khẩu được backend chặn trực tiếp |
+| Tích hợp Google | Dùng **Google IdP qua Keycloak OIDC** (gắn TL-13, `kc_idp_hint=google` để chuyển thẳng sang Google; `Actor.id()` dạng `oidc-user:<sha256>` đã khớp X1; đã chốt ở Q12) |
+
+#### Web (`trellis-web`)
+
+| Thay đổi | Chi tiết |
+| --- | --- |
+| Admin Settings UI | Trong `adminWorkspace` (`SETTING_IDS`: thêm `AUTH_PASSWORD_LOGIN`, `AUTH_GOOGLE_LOGIN` với `SETTING_KINDS.BOOLEAN`, `isFlag: false`) và `AdminSettingsPage.tsx` (cả `/admin-preview/settings` lẫn đường nối lên `/admin/settings` thật khi mở): hiển thị 2 toggle bật/tắt cơ chế đăng nhập **Tài khoản & mật khẩu** và **Google** kèm trạng thái cấu hình, mô tả tác động người dùng (`docs/guide/admin-ui-content.md`), nhập lý do, `expectedRevision`, lịch sử & rollback. Chặn lưu nếu tắt cả hai (hiện lỗi rõ ràng) |
+| Đọc cấu hình trước đăng nhập | Mở rộng `AppConfig` trong `shared/lib/featureFlags.ts` (hoặc `entities/auth/authConfig`) đọc `authMethods` từ `GET /api/app-config` với safe default `{ password: true, google: false }`; cập nhật `mocks/config.handlers.ts` |
+| Màn đăng nhập (`LoginForm.tsx`) | Render theo `authMethods`: chỉ hiện form email/mật khẩu (và link đăng ký/quên mật khẩu tương ứng) khi `password = true`; chỉ hiện nút "Tiếp tục với Google" khi `google = true`; map mã lỗi `AUTH_METHOD_DISABLED` trong `AUTH_ERROR_MESSAGES` (đủ 3 locale `vi`, `en`, `zh`) |
+| Mock & Preview | Trong `adminWorkspace.preview.ts` thêm luật kiểm tra không cho tắt cả hai phương thức đăng nhập (`WORKSPACE_ERRORS`); đồng bộ mock `auth.handlers.ts` từ chối login khi phương thức tương ứng đang tắt |
+
 ### Contract
 OpenAPI thay đổi (bỏ hai trường request, thêm endpoint, các endpoint cần bearer). Đây là **thay đổi
 phá vỡ** cho client gọi ẩn danh → commit `feat(learning-content)!:` và mục trong `docs/how/breaking-changes.md`.
@@ -238,9 +274,10 @@ xác nhận không môi trường nào đặt `TRELLIS_FEATURE_VIDEO_TRANSCRIPTS
 5. Gắn key: lần đầu gắn các dòng ẩn danh; gọi lại hoặc từ tài khoản khác → không đổi gì, cùng phản hồi 204; có bản ghi audit.
 6. Đăng xuất → localStorage/IndexedDB của video bị xoá; người đăng nhập sau trên cùng trình duyệt không thấy dữ liệu cũ.
 7. Người dùng OIDC (token Keycloak test) gọi được API và có `video_learner` với subject `oidc-user:…`.
+8. Admin Settings hiển thị 2 toggle bật/tắt **Tài khoản & mật khẩu** và **Google**; bật/tắt cập nhật được `GET /api/app-config` và màn `/login` hiển thị đúng các phương thức đang bật; không cho tắt cả hai phương thức cùng lúc; backend trả `403 AUTH_METHOD_DISABLED` nếu client gọi trực tiếp vào phương thức đang tắt; thao tác đổi cấu hình có audit log.
 
 ### Ước lượng
-Backend 2,5–3 ngày; web 2–2,5 ngày; ai 0,5 ngày (làm mới SDK).
+Backend 2,5–3 ngày (cộng ~1,5–2 ngày cho bảng/API cấu hình phương thức đăng nhập & enforcement; chưa gồm triển khai Google OAuth nếu làm mới); web 2–2,5 ngày (cộng ~1–1,5 ngày cho Admin Settings toggles + `LoginForm` + i18n/mock); ai 0,5 ngày (làm mới SDK).
 
 ## 3. Pha 2 — Đưa dữ liệu học lên backend
 
@@ -516,6 +553,7 @@ Nên xin owner cho phép test đơn vị cho `FsrsScheduler` và quy tắc chu�
 | Q9 | Giữ `/video` |
 | Q10 | Giữ dữ liệu đến khi người học xoá; thêm `DELETE /api/video-study/me` ở Pha 2 |
 | Q11 | Đăng nhập native là TL-114/TL-155 (TL-13 là Keycloak); "giáo viên giao bài từ video" chưa có ticket (TL-140 là thi cử của giảng viên); owner tạo key khi bắt đầu từng pha |
+| Q12 | **Đã chốt (2026-12-12)**: Tạm dùng **Keycloak OIDC** cho Google login (Google IdP qua Keycloak, `kc_idp_hint=google`, gắn TL-13, khớp X1); khi tắt đăng nhập mật khẩu thì khoá luôn `/register`, `/forgot-password`, `/reset-password` cho người dùng thường và giữ cơ chế khôi phục break-glass qua biến môi trường/CLI |
 
 Bảng câu hỏi gốc:
 
@@ -532,6 +570,7 @@ Bảng câu hỏi gốc:
 | Q9 | URL | `/video` (focus mode) hay chuyển vào `/learn/video` như plan cũ | **Giữ `/video`** (đã có header CSP riêng theo `VIDEO_STUDY_PATH_SEGMENT`); chỉ đổi nhóm route |
 | Q10 | Lưu giữ và xoá tài khoản | Chưa có luồng xoá tài khoản/yêu cầu riêng tư ở backend | Giữ dữ liệu học đến khi người học xoá; thêm "xoá toàn bộ dữ liệu học video" (`DELETE /api/video-study/me`) ở Pha 2 để sẵn cho luồng privacy sau này |
 | Q11 | Ticket | Ticket đăng nhập/Keycloak/lớp học trong yêu cầu không khớp nội dung (§0.2.6) | Owner chọn key ở §10 |
+| Q12 | Cơ chế Google login & phạm vi khi tắt mật khẩu (mới bổ sung §2.2) | (1) Google qua **Keycloak IdP (TL-13)** hay **Google OAuth2 trực tiếp** trong `trellis-identity`? (2) Khi tắt đăng nhập mật khẩu: có khoá luôn `/register`, `/forgot-password`, `/reset-password` không, và giữ cơ chế khôi phục admin (`MaintenanceAdminLogin`) thế nào? | (1) Dùng Google qua OIDC/Keycloak (khớp TL-13 & X1) hoặc tách story Google OAuth riêng nếu làm trực tiếp; (2) Khoá luôn `/register`, `/forgot-password`, `/reset-password` cho người dùng thường, chỉ giữ break-glass qua biến môi trường/CLI nếu admin bị khoá |
 
 ## 10. Đề xuất chia Jira (chỉ là tiêu đề gợi ý; owner quyết key)
 
@@ -539,7 +578,8 @@ Bảng câu hỏi gốc:
 | --- | --- | --- |
 | Epic (hoặc giữ TL-7 / chuyển sang TL-9) | [EPIC] Học qua video: tài khoản, dữ liệu học, tiến độ, ôn tập | — |
 | Story | [BE] Require sign-in for video study APIs and introduce the video learner | backend (+ ai: làm mới SDK) |
-| Story | [WEB] Move /video behind sign-in, claim the anonymous learner key, clear local study data on sign-out | web |
+| Story | [WEB] Move /video behind sign-in, clear local study data on sign-out | web |
+| Story | [BE+WEB] Admin Settings toggles for login methods (password & Google) and server-side enforcement | backend, web |
 | Story | [BE] Store saved sentences, words, notes, recent videos and listening transcripts per learner | backend |
 | Story | [WEB] Use server-side study data and import browser data on first sign-in | web |
 | Story | [BE] Study days, streaks and per-video progress API | backend |

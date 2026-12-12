@@ -4,26 +4,25 @@ import io.trellis.learningcontent.api.dto.PracticeExerciseKind;
 import io.trellis.learningcontent.domain.video.value.LanguageCode;
 import io.trellis.learningcontent.domain.video.value.YoutubeVideoId;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
-import java.util.UUID;
 
 /**
  * One answered practice exercise. Write-once history: it is never updated, so it carries no
  * version.
  *
  * @param id null before it is saved
- * @param userId the signed-in learner; null until sign-in exists for the video routes
- * @param learnerKey the browser's stand-in for the learner while there is no account; null when
- *     {@code userId} is set by a signed-in request that sent none
+ * @param learnerId the {@code video_learner} that answered
+ * @param studyDate the answer's calendar day in the learner's time zone, fixed at write time so a
+ *     later time-zone change does not move history
  * @param transcriptId null for a transcript that lives only in the browser (listening mode)
  * @param answers what the learner gave: typed words, the typed sentence, or the self-rating
  * @param score 0..100
  */
 public record PracticeAnswer(
     Long id,
-    Long userId,
-    UUID learnerKey,
+    long learnerId,
     YoutubeVideoId videoId,
     Long transcriptId,
     LanguageCode language,
@@ -35,17 +34,16 @@ public record PracticeAnswer(
     int correctCount,
     int totalCount,
     int score,
-    Instant answeredAt) {
+    Instant answeredAt,
+    LocalDate studyDate) {
 
   public PracticeAnswer {
-    if (userId == null && learnerKey == null) {
-      throw new IllegalArgumentException("An answer belongs to a user or a learner key");
-    }
     Objects.requireNonNull(videoId, "videoId");
     Objects.requireNonNull(language, "language");
     Objects.requireNonNull(kind, "kind");
     Objects.requireNonNull(sentence, "sentence");
     Objects.requireNonNull(answeredAt, "answeredAt");
+    Objects.requireNonNull(studyDate, "studyDate");
     answers = List.copyOf(answers);
   }
 }

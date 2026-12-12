@@ -46,8 +46,10 @@ public interface VideoTranscriptTranslationJpaRepository
       value =
           """
           INSERT INTO video_transcript_translation
-                 (transcript_id, target_language, engine, segments, created_at)
-          VALUES (:transcriptId, :targetLanguage, :engine, CAST(:segments AS jsonb), :createdAt)
+                 (transcript_id, target_language, engine, segments, created_at,
+                  contributed_by_learner_id)
+          VALUES (:transcriptId, :targetLanguage, :engine, CAST(:segments AS jsonb), :createdAt,
+                  :contributedBy)
           ON CONFLICT ON CONSTRAINT uq_video_transcript_translation DO NOTHING
           RETURNING id
           """,
@@ -57,5 +59,6 @@ public interface VideoTranscriptTranslationJpaRepository
       @Param("targetLanguage") String targetLanguage,
       @Param("engine") String engine,
       @Param("segments") String segments,
-      @Param("createdAt") Instant createdAt);
+      @Param("createdAt") Instant createdAt,
+      @Param("contributedBy") Long contributedByLearnerId);
 }
